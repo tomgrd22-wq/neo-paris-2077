@@ -12,6 +12,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt/dist/mqtt.min.js"></script>
+<script src="assets/bandeau.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;}
 html,body{background:#07070f;color:#c8c8dc;font-family:'Rajdhani',sans-serif;min-height:100vh;}
@@ -221,6 +222,22 @@ body.has-tabs .wrap{padding-top:136px!important;}
 .home-info b{color:#ffc83c;font-weight:400;}
 
 /* ═════ BOOT SEQUENCE ═════ */
+
+/* ═══ MENU PRINCIPAL (bandeau du personnage plein écran) ═══ */
+#mm{position:fixed;inset:0;z-index:8800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2.2vh,22px);padding:14px;
+ background:#1c1c1e;background-image:radial-gradient(rgba(255,255,255,.06) 1px,transparent 1.3px),linear-gradient(118deg,transparent 20%,rgba(255,255,255,.05) 27%,transparent 34%,transparent 60%,rgba(255,255,255,.04) 66%,transparent 73%);background-size:5px 5px,100% 100%;
+ transition:opacity .45s,transform .45s;overflow:auto}
+#mm.out{opacity:0;transform:scale(1.03);pointer-events:none}
+#mm .np-bandeau{margin:0;padding:0;width:min(96vw,calc((100vh - 150px)*1.741));max-width:none;flex:none;animation:mmIn .7s cubic-bezier(.2,.8,.2,1)}
+@keyframes mmIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+#mm .mm-nav{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;width:min(96vw,calc((100vh - 150px)*1.741))}
+#mm .mm-b{display:inline-block;padding:2px;text-decoration:none;background:linear-gradient(135deg,#e6e7ea,#5c5e63 50%,#e6e7ea);cursor:pointer;border:0;animation:mmIn .7s .15s both}
+#mm .mm-b span{display:flex;align-items:center;gap:10px;padding:11px 20px;background:#151517;color:#fff;font-family:Anton,Impact,sans-serif;font-size:clamp(12px,1.6vw,16px);letter-spacing:3px;transition:.2s}
+#mm .mm-b:hover span,#mm .mm-b.main span{background:var(--c)}
+#mm .mm-b.main span{color:#111}
+#mm .mm-b.lock{opacity:.4;pointer-events:none}
+#mm .mm-hint{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:3px;color:rgba(255,255,255,.35)}
+.mm-open{position:fixed;left:12px;top:12px;z-index:50;background:#151517;color:#fff;border:1px solid rgba(255,255,255,.3);padding:7px 11px;font:12px Anton,Impact,sans-serif;letter-spacing:2px;cursor:pointer}
 #boot{position:fixed;inset:0;z-index:9000;background:#020204;display:flex;align-items:center;justify-content:center;flex-direction:column;overflow:hidden;transition:opacity .5s ease,visibility .5s;}
 #boot.hide{opacity:0;visibility:hidden;pointer-events:none;}
 #boot::before{content:'';position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,transparent 0,transparent 2px,rgba(0,255,136,.02) 2px,rgba(0,255,136,.03) 3px);}
@@ -395,7 +412,7 @@ function getSessionCode(){return currentUserData?currentUserData.sessionCode:nul
 
 function render(){
   var wrap=document.getElementById('wrap');
-  if(!currentUser){wrap.innerHTML=renderAuth();return;}
+  if(!currentUser){mmShown=false;var _m=document.getElementById('mm');if(_m)_m.remove();var _b=document.getElementById('mm-open');if(_b)_b.remove();wrap.innerHTML=renderAuth();return;}
   if(!currentUserData){wrap.innerHTML='<div class="loading">CHARGEMENT...</div>';return;}
   if(!currentUserData.approved){wrap.innerHTML=renderPending();return;}
   if(isMJ()){
@@ -409,6 +426,35 @@ function render(){
   if(!getSessionCode()){wrap.innerHTML=renderSessionPrompt();return;}
   if(!locksMc)connectLocks();
   wrap.innerHTML=renderPersonal(role);
+  mmAfterRender();
+}
+
+/* ═════ MENU PRINCIPAL : le bandeau du personnage en plein écran à la connexion ═════ */
+var MM_KEY={tamuro:'tamuro',kiki:'kiki',keiyo:'keiyo',fury:'fury',hunter:'moon'};
+var mmShown=false;
+function mmBtn(label,url,cls,ico){return '<a class="mm-b '+(cls||'')+'" '+(url?'href="'+url+'" target="_blank"':'')+'><span>'+ico+' '+label+'</span></a>';}
+function showMainMenu(role){
+  var c=CHARACTERS[role],k=MM_KEY[role];if(!c||!k||!window.npBandeau)return;
+  var qs='?code='+encodeURIComponent(getSessionCode()||'')+'&role='+role;
+  var old=document.getElementById('mm');if(old)old.remove();
+  var m=document.createElement('div');m.id='mm';m.style.setProperty('--c',c.color);
+  var dos=currentHidden['dossier_'+role]?'':mmBtn('DOSSIER',currentLocks['dossier_'+role]?'':c.dossier,currentLocks['dossier_'+role]?'lock':'',currentLocks['dossier_'+role]?'🔒':'📖');
+  var fic=(!c.fiche||currentHidden['fiche_'+role])?'':mmBtn('FICHE',currentLocks['fiche_'+role]?'':c.fiche,currentLocks['fiche_'+role]?'lock':'',currentLocks['fiche_'+role]?'🔒':'🗒');
+  m.innerHTML='<div class="np-bandeau" data-p="'+k+'"></div><div class="mm-nav">'
+    +'<a class="mm-b main" onclick="closeMainMenu()"><span>▶ ENTRER</span></a>'
+    +mmBtn('OUTIL DE JEU',c.tool+qs,'','🎮')+dos+fic
+    +(c.telephone?mmBtn('TÉLÉPHONE',c.telephone+qs,'','☎'):'')
+    +(c.extra?mmBtn(c.extra.name,c.extra.url+qs,'',c.extra.ico):'')
+    +'</div><div class="mm-hint">// CONNECTÉ EN TANT QUE '+esc(c.name)+' — SESSION '+esc(getSessionCode()||'')+' //</div>';
+  document.body.appendChild(m);npBandeau();
+}
+function closeMainMenu(){var m=document.getElementById('mm');if(!m)return;m.classList.add('out');setTimeout(function(){m.remove();},460);}
+function mmAfterRender(){
+  var role=(!isMJ()&&currentUserData&&currentUserData.approved)?getRole():null;
+  var b=document.getElementById('mm-open');
+  if(!role||!getSessionCode()){if(b)b.remove();var m=document.getElementById('mm');if(m)m.remove();return;}
+  if(!b){b=document.createElement('button');b.id='mm-open';b.className='mm-open';b.textContent='☰ MENU';b.onclick=function(){showMainMenu(getRole());};document.body.appendChild(b);}
+  if(!mmShown){mmShown=true;showMainMenu(role);}
 }
 function renderPending(){
   var html='<div class="hero"><div class="hero-eyebrow">// EN ATTENTE //</div><div class="hero-title">NEO-PARIS 2077</div><div class="hero-sub">Compte en attente de validation par le MJ</div></div>';
