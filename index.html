@@ -291,6 +291,23 @@ body.pl:not(.pl-home) .mm-back{display:block}
 #boot-final{text-align:center;font-family:'Orbitron',monospace;font-size:12px;letter-spacing:4px;color:#00ff88;margin-top:18px;opacity:0;text-shadow:0 0 12px rgba(0,255,136,.6);}
 #boot-final.on{animation:finalPulse .6s ease forwards;}
 @keyframes finalPulse{from{opacity:0;transform:scale(.9);}to{opacity:1;transform:scale(1);}}
+
+/* ═══ STYLE UNIFIÉ DES BOUTONS : cadre métal façon menu principal ═══ */
+.personal-card,.card,.pickcard,.lockctrl-btn,.lock-open-btn,.authbox-btn,.authbox-charbtn,#np-tabs a.on,.nt-tog{
+  --mf:linear-gradient(135deg,#e6e7ea,#5c5e63 50%,#e6e7ea);
+  border:2px solid transparent!important;border-radius:0!important;
+  background:linear-gradient(rgba(18,18,20,.94),rgba(18,18,20,.94)) padding-box,var(--mf) border-box!important;
+  box-shadow:none;transition:background .2s,transform .2s,color .2s}
+.personal-card:hover,.card:hover,.pickcard:hover,.lockctrl-btn:hover,.lock-open-btn:hover,.authbox-btn:hover,.authbox-charbtn:hover{
+  background:linear-gradient(var(--c,#ffc83c),var(--c,#ffc83c)) padding-box,var(--mf) border-box!important;color:#111!important;transform:translateY(-2px)}
+.personal-card:hover *,.card:hover *,.pickcard:hover *,.authbox-charbtn:hover *{color:#111!important}
+.personal-card-title,.card-title,.pickcard-name,.pickcard-title,.lockctrl-btn,.lock-open-btn,.authbox-btn{font-family:Anton,Impact,sans-serif!important;letter-spacing:3px!important;font-weight:400!important;color:#fff}
+.lockctrl-btn.on{color:#ff6080}.lockctrl-btn.off{color:#00ff88}
+.lockctrl-btn.on:hover{--c:#ff2040}.lockctrl-btn.off:hover{--c:#00ff88}
+.authbox-charbtn.on{background:linear-gradient(var(--c),var(--c)) padding-box,var(--mf) border-box!important}
+.authbox-charbtn.on .nm{color:#111!important}
+.personal-card.locked:hover{transform:none}
+.personal-card,.card,.pickcard{color:#fff}
 </style>
 <link rel="stylesheet" href="assets/fx.css"><script defer src="assets/fx.js"></script>
 </head>
