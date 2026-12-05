@@ -391,22 +391,33 @@ Object.keys(CHARACTERS).forEach(function(k){var c=CHARACTERS[k];
   LOCKABLE.push({key:'dossier_'+k,cat:'Dossiers',ico:'📖',name:'Dossier — '+c.name,desc:'Le dossier personnel de '+c.name+' (visible uniquement par ce joueur).',color:c.color,url:c.dossier,role:k});
   if(c.fiche)LOCKABLE.push({key:'fiche_'+k,cat:'Dossiers',ico:'🗒',name:'Fiche — '+c.name,desc:'La fiche de personnage de '+c.name+'.',color:c.color,url:c.fiche,role:k});
 });
+var locksPending=false;
 function connectLocks(){
   var code=getSessionCode();
-  if(!code||!window.mqtt)return;
-  locksTopic='spectre_locks_v1_'+code;
+  if(!code)return;
+  if(!window.mqtt){setTimeout(function(){if(!locksMc)connectLocks();},800);return;}
+  var topic='spectre_locks_v1_'+code;
+  if(locksMc&&locksTopic===topic)return;
+  if(locksMc){try{locksMc.end(true);}catch(e){}locksMc=null;}
+  locksTopic=topic;
   try{
-    locksMc=mqtt.connect(LOCK_BROKER,{clientId:'lk'+Date.now(),clean:true,connectTimeout:8000,reconnectPeriod:5000});
-    locksMc.on('connect',function(){locksMc.subscribe(locksTopic);});
-    locksMc.on('message',function(t,p){
-      try{var d=JSON.parse(p.toString());if(d.type==='locks'){currentLocks=d.locks;currentHidden=d.hidden||{};currentDone=d.done||{};render();refreshLockModal();}}catch(e){}
+    var mc=mqtt.connect(LOCK_BROKER,{clientId:'lk'+Date.now()+Math.random().toString(36).slice(2,6),clean:true,connectTimeout:8000,reconnectPeriod:3000});
+    locksMc=mc;
+    mc.on('connect',function(){
+      mc.subscribe(locksTopic);locksStatus();
+      if(locksPending&&isMJ()){locksPending=false;mc.publish(locksTopic,JSON.stringify({type:'locks',locks:currentLocks,hidden:currentHidden,done:currentDone}),{retain:true,qos:1});}
+    });
+    mc.on('close',locksStatus);mc.on('offline',locksStatus);
+    mc.on('message',function(t,p){
+      try{var d=JSON.parse(p.toString());if(d.type==='locks'){currentLocks=d.locks||{};currentHidden=d.hidden||{};currentDone=d.done||{};render();refreshLockModal();}}catch(e){}
     });
   }catch(e){}
 }
+function locksStatus(){var el=document.getElementById('lock-sync');if(!el)return;var ok=locksMc&&locksMc.connected;el.innerHTML=ok?'<span style="color:#00ff88">● SYNCHRONISÉ AVEC LES JOUEURS</span>':'<span style="color:#ff4060">● HORS LIGNE — les changements seront envoyés à la reconnexion</span>';}
 function pushLocks(){
   if(locksMc&&locksMc.connected){
-    locksMc.publish(locksTopic,JSON.stringify({type:'locks',locks:currentLocks,hidden:currentHidden,done:currentDone}),{retain:true});
-  }
+    locksMc.publish(locksTopic,JSON.stringify({type:'locks',locks:currentLocks,hidden:currentHidden,done:currentDone}),{retain:true,qos:1});
+  }else{locksPending=true;connectLocks();}
   render();
   refreshLockModal();
 }
@@ -427,7 +438,8 @@ function renderLockModalBody(){
     });
   });
   var body=document.getElementById('lock-modal-body');
-  if(body)body.innerHTML=html;
+  if(body)body.innerHTML='<div id="lock-sync" style="font-family:\'Share Tech Mono\',monospace;font-size:10px;letter-spacing:2px;margin-bottom:12px"></div>'+html;
+  locksStatus();
 }
 function refreshLockModal(){
   var ov=document.getElementById('lock-modal-overlay');
@@ -459,14 +471,14 @@ function render(){
   if(!currentUserData.approved){wrap.innerHTML=renderPending();return;}
   if(isMJ()){
     if(!getSessionCode()){wrap.innerHTML=renderSessionPrompt();return;}
-    if(!locksMc)connectLocks();
+    connectLocks();
     if(viewAs){wrap.innerHTML=renderViewAsBar()+renderPersonal(viewAs);if(window.npBandeau)npBandeau();return;}
     wrap.innerHTML=renderMJ();loadPlayers();return;
   }
   var role=getRole();
   if(!role){wrap.innerHTML=renderPicker();return;}
   if(!getSessionCode()){wrap.innerHTML=renderSessionPrompt();return;}
-  if(!locksMc)connectLocks();
+  connectLocks();
   wrap.innerHTML=renderPersonal(role);
   if(window.npBandeau)npBandeau();
 }
