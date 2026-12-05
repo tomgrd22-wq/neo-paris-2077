@@ -99,6 +99,21 @@ html,body{background:#07070d;color:#d8d8e6;font-family:'Rajdhani',sans-serif;min
 .mjall div b{font:700 13px 'Rajdhani';letter-spacing:2px;color:var(--tc)}
 .mjall div span{display:block;font-family:'Orbitron';font-size:14px}
 .mjall div em{font-style:normal;font:10px 'Share Tech Mono';color:#ff4d6a}
+.card .eye{position:absolute;left:22px;bottom:16px;z-index:2;border:1px solid rgba(255,255,255,.5);background:rgba(0,0,0,.25);color:#fff;border-radius:16px;padding:5px 11px;font:700 11px 'Rajdhani';letter-spacing:2px;cursor:pointer}
+.card .det{display:flex;gap:18px;margin-top:8px;font:12px 'Share Tech Mono';letter-spacing:2px}
+.card .det b{display:block;font-size:9px;opacity:.7;letter-spacing:2px;font-weight:400}
+.card .full{font:17px 'Share Tech Mono';letter-spacing:3px;margin-top:6px}
+#pin{position:fixed;inset:0;z-index:30;background:rgba(5,5,10,.88);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:16px}
+#pin.on{display:flex}
+.pinb{width:min(340px,100%);background:#111119;border:1px solid var(--c);border-radius:20px;padding:20px;text-align:center}
+.pinb h4{font:700 16px 'Rajdhani';letter-spacing:2px;margin-bottom:4px}.pinb p{font-size:13px;color:rgba(255,255,255,.55);min-height:18px;margin-bottom:12px}
+.dots{display:flex;justify-content:center;gap:14px;margin-bottom:16px}.dots i{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.4)}.dots i.f{background:var(--c);border-color:var(--c)}
+.dots.shake{animation:shk .35s}@keyframes shk{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.keys button{height:54px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:#1a1a24;color:#fff;font:700 22px 'Rajdhani';cursor:pointer}
+.keys button:active{background:var(--c);color:#111}
+.pinb .x{margin-top:12px;border:0;background:transparent;color:rgba(255,255,255,.5);font:700 13px 'Rajdhani';letter-spacing:2px;cursor:pointer}
+.lockinfo{background:#16101a;border:1px solid rgba(255,77,106,.3);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:13px;color:#ff8aa0}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);background:#fff;color:#111;border-radius:14px;padding:12px 18px;font:700 14px 'Rajdhani';letter-spacing:1px;transition:.3s;z-index:20;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 .toast.on{transform:translateX(-50%)}
 </style>
@@ -131,6 +146,7 @@ html,body{background:#07070d;color:#d8d8e6;font-family:'Rajdhani',sans-serif;min
   <div class="content" id="content"></div>
 </div>
 <div class="toast" id="toast"></div>
+<div id="pin"><div class="pinb"><h4 id="pin-t"></h4><p id="pin-m"></p><div class="dots" id="pin-d"><i></i><i></i><i></i><i></i></div><div class="keys" id="pin-k"></div><button class="x" onclick="pinClose()">ANNULER</button></div></div>
 <script>
 var BROKER='wss://broker.emqx.io:8084/mqtt';
 var role=null,sCode=null,mc=null,topic='';
@@ -155,12 +171,12 @@ function connectMQTT(){
   var L=document.getElementById('conn-lbl'),D=document.getElementById('conn-dot');
   try{
     mc=mqtt.connect(BROKER,{clientId:'fn'+Date.now()+Math.random().toString(36).slice(2,5),clean:true,connectTimeout:8000,reconnectPeriod:4000});
-    mc.on('connect',function(){mc.subscribe(topic);L.textContent='EN LIGNE';D.className='cdot';});
-    mc.on('message',function(t,p){try{var d=JSON.parse(p.toString());if(d.type==='state'){var old=state;state=d.state;norm();notify(old);render();}}catch(e){}});
+    mc.on('connect',function(){mc.subscribe(topic);setTimeout(maybeSetup,1500);L.textContent='EN LIGNE';D.className='cdot';});
+    mc.on('message',function(t,p){try{var d=JSON.parse(p.toString());if(d.type==='state'){var old=state;state=d.state;norm();notify(old);render();maybeSetup();}}catch(e){}});
     mc.on('offline',function(){L.textContent='HORS LIGNE';D.className='cdot err';});
   }catch(e){L.textContent='HORS LIGNE';D.className='cdot err';}
 }
-function norm(){['money','debt','history'].forEach(function(k){if(!state[k])state[k]={};});ORDER.forEach(function(r){if(!state.history[r])state.history[r]=[];state.history[r].forEach(function(h,i){if(!h.id)h.id='o'+i;});});}
+function norm(){['money','debt','history','pins'].forEach(function(k){if(!state[k])state[k]={};});['money','debt','history'].forEach(function(k){if(!state[k])state[k]={};});ORDER.forEach(function(r){if(!state.history[r])state.history[r]=[];state.history[r].forEach(function(h,i){if(!h.id)h.id='o'+i;});});}
 function pushState(){if(mc&&mc.connected)mc.publish(topic,JSON.stringify({type:'state',state:state}),{retain:true,qos:1});}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function eb(n){return (n<0?'−':'')+Math.abs(Math.round(n)).toLocaleString('fr-FR')+' eb';}
@@ -188,8 +204,12 @@ function render(){
   if(role==='mj'){
     h+='<div class="mjall">'+ORDER.map(function(k){return '<div style="--tc:'+ROLE_COLORS[k]+(k===r?';background:#1a1a24':'')+'" onclick="view=\''+k+'\';sheet=null;render()"><b>'+ROLE_LABELS[k]+'</b><span>'+eb(state.money[k]||0)+'</span>'+((state.debt[k]||0)>0?'<em>dette '+eb(state.debt[k])+'</em>':'')+'</div>';}).join('')+'</div>';
   }
-  var num='•••• '+String(1000+(r.charCodeAt(0)*37+r.length*911)%9000);
-  h+='<div class="card"><div class="bk">CRED//NOIR</div><div class="who">'+ROLE_LABELS[r]+'</div><div class="chip"></div><div class="lbl">SOLDE DISPONIBLE</div><div class="bal">'+Math.round(money).toLocaleString('fr-FR')+' <small>eb</small></div><div class="num">'+num+'<br><span style="font-size:10px">COMPTE COURANT</span></div></div>';
+  var CI=cardInfo(r),num=revealed===r?'':'•••• '+CI.num.slice(-4);
+  h+='<div class="card"><div class="bk">CRED//NOIR</div><div class="who">'+ROLE_LABELS[r]+'</div><div class="chip"></div>'
+    +(revealed===r?'<div class="full">'+CI.num.replace(/(\d{4})(?=\d)/g,'$1 ')+'</div><div class="det"><span><b>EXPIRE FIN</b>'+CI.exp+'</span><span><b>CRYPTOGRAMME</b>'+CI.cvv+'</span><span><b>TITULAIRE</b>'+ROLE_LABELS[r]+'</span></div>'
+     :'<div class="lbl">SOLDE DISPONIBLE</div><div class="bal">'+Math.round(money).toLocaleString('fr-FR')+' <small>eb</small></div>')
+    +'<div class="num">'+(revealed===r?'':num+'<br>')+'<span style="font-size:10px">COMPTE COURANT</span></div>'
+    +'<button class="eye" onclick="toggleReveal()">'+(revealed===r?'🙈 MASQUER':'👁 VOIR LA CARTE')+'</button></div>';
   var tin=0,tout=0;H.forEach(function(o){var e=eff(o);if(e.m>0)tin+=e.m;else tout-=e.m;});
   h+='<div class="sum"><div><div class="k">⬇ CE QUI RENTRE</div><div class="v in">+'+eb(tin)+'</div></div><div><div class="k">⬆ CE QUI SORT</div><div class="v out">−'+eb(tout)+'</div></div></div>';
   h+=spark(H);
@@ -197,6 +217,7 @@ function render(){
     var borrowed=0;H.forEach(function(o){var e=eff(o);if(e.d>0)borrowed+=e.d;});var paid=Math.max(0,borrowed-debt),pc=borrowed?Math.round(paid/borrowed*100):100;
     h+='<div class="debt"><div class="row"><span class="t">🏛 CRÉDIT EN COURS</span><span class="v">'+eb(debt)+'</span></div><div class="bar"><i style="width:'+pc+'%"></i></div><small>REMBOURSÉ : '+eb(paid)+' / '+eb(borrowed)+' ('+pc+'%)</small></div>';
   }
+  if(role==='mj')h+='<div class="lockinfo" style="color:#ccc;border-color:rgba(255,255,255,.12);background:#111119">🔐 Code secret : '+(state.pins[r]?'<b style="color:#00e58a">défini</b> <button class="filt" style="border:0;background:#2a2a36;color:#fff;border-radius:10px;padding:3px 9px;cursor:pointer" onclick="if(confirm(\'Effacer le code secret de '+ROLE_LABELS[r]+' ? Il devra en choisir un nouveau.\')){delete state.pins[\''+r+'\'];pushState();render();}">RÉINITIALISER</button>':'<b style="color:#ff8aa0">pas encore choisi</b>')+'</div>';
   if(role==='mj'){
     h+='<div class="acts" style="grid-template-columns:1fr"><button onclick="sheet=sheet===\'mj\'?null:\'mj\';render()"><b>➕</b>NOUVELLE OPÉRATION POUR '+ROLE_LABELS[r]+'</button></div>';
   }else{
@@ -246,6 +267,41 @@ function sheetHtml(r,money,debt){
   }
   return h+'</div>';
 }
+/* ── carte : numéro, expiration, cryptogramme propres à chaque personne (stables pour la session) ── */
+var revealed=null;
+function hsh(t){var h=5381;for(var i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))>>>0;return h;}
+function cardInfo(r){
+  var d='4077',x=hsh(sCode+'|carte|'+r);while(d.length<15){x=(Math.imul(x,1103515245)+12345)>>>0;d+=String((x>>>16)%10);}
+  var sum=0;for(var i=0;i<15;i++){var x=+d[14-i];if(i%2===0){x*=2;if(x>9)x-=9;}sum+=x;}d+=String((10-sum%10)%10);
+  var h=hsh(sCode+'|exp|'+r);return {num:d,exp:('0'+(1+h%12)).slice(-2)+'/'+(79+(h>>4)%6),cvv:('00'+(hsh(sCode+'|cvv|'+r)%1000)).slice(-3)};
+}
+function toggleReveal(){if(revealed===view){revealed=null;render();return;}if(role==='mj'){revealed=view;render();return;}withPin('Voir les infos de la carte',function(){revealed=view;render();});}
+/* ── code secret à 4 chiffres : choisi une seule fois, demandé à chaque virement / paiement ── */
+var PIN={buf:'',cb:null,mode:'',first:'',fails:0,until:0};
+function pinHash(p){return 'h'+hsh(sCode+'|pin|'+role+'|'+p).toString(36);}
+function pinOpen(t,m,mode,cb){PIN.buf='';PIN.cb=cb;PIN.mode=mode;document.getElementById('pin-t').textContent=t;document.getElementById('pin-m').textContent=m;pinDots();document.getElementById('pin').classList.add('on');}
+function pinClose(){document.getElementById('pin').classList.remove('on');PIN.cb=null;}
+function pinDots(){[].forEach.call(document.querySelectorAll('#pin-d i'),function(e,i){e.classList.toggle('f',i<PIN.buf.length);});}
+function pinMsg(m,bad){var e=document.getElementById('pin-m');e.textContent=m;e.style.color=bad?'#ff4d6a':'';if(bad){var d=document.getElementById('pin-d');d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake');}}
+function pinKey(k){
+  if(k==='⌫'){PIN.buf=PIN.buf.slice(0,-1);pinDots();return;}if(k==='')return;
+  if(PIN.buf.length>=4)return;PIN.buf+=k;pinDots();if(PIN.buf.length<4)return;
+  var v=PIN.buf;setTimeout(function(){
+    PIN.buf='';pinDots();
+    if(PIN.mode==='new1'){PIN.first=v;PIN.mode='new2';document.getElementById('pin-t').textContent='Confirme ton code';pinMsg('Tape-le une deuxième fois.');return;}
+    if(PIN.mode==='new2'){if(v!==PIN.first){PIN.mode='new1';document.getElementById('pin-t').textContent='Choisis ton code secret';pinMsg('Les deux codes ne correspondent pas. Recommence.',true);return;}
+      state.pins[role]=pinHash(v);pushState();var cb=PIN.cb;pinClose();toast('🔐 Code secret enregistré');render();if(cb)cb();return;}
+    if(Date.now()<PIN.until){pinMsg('Carte bloquée encore '+Math.ceil((PIN.until-Date.now())/1000)+' s.',true);return;}
+    if(pinHash(v)===state.pins[role]){PIN.fails=0;var cb2=PIN.cb;pinClose();if(cb2)cb2();}
+    else{PIN.fails++;if(PIN.fails>=3){PIN.fails=0;PIN.until=Date.now()+60000;pinMsg('3 erreurs : carte bloquée 60 secondes.',true);}else pinMsg('Code incorrect ('+(3-PIN.fails)+' essai'+(3-PIN.fails>1?'s':'')+' restant'+(3-PIN.fails>1?'s':'')+').',true);}
+  },120);
+}
+function setupPin(cb){pinOpen('Choisis ton code secret','4 chiffres. ⚠ Ce choix est DÉFINITIF : il sera demandé à chaque virement et paiement.','new1',cb);}
+function withPin(what,cb){
+  if(role==='mj')return cb();
+  if(!state.pins[role])return setupPin(function(){withPin(what,cb);});
+  pinOpen('Code secret',what,'check',cb);
+}
 function val(id){var e=document.getElementById(id);return e?e.value.trim():'';}
 function bad(t){document.getElementById('f-err').textContent=t;}
 function amount(){var a=Math.round(+val('f-amt'));return a>0?a:0;}
@@ -258,12 +314,15 @@ function mjOk(){
 }
 function virOk(){
   var r=view,to=val('f-to'),a=amount();if(!a)return bad('Montant invalide');if(a>(state.money[r]||0))return bad('Solde insuffisant');
-  var n=val('f-note');addOp(r,{kind:'money',amt:-a,cat:'vir',note:'Virement à '+ROLE_LABELS[to]+(n?' — '+n:'')});addOp(to,{kind:'money',amt:a,cat:'vir',note:'Virement de '+ROLE_LABELS[r]+(n?' — '+n:'')});
-  sheet=null;pushState();render();toast('🔁 '+eb(a)+' envoyés à '+ROLE_LABELS[to]);
+  var n=val('f-note');withPin('Virement de '+eb(a)+' à '+ROLE_LABELS[to],function(){
+  addOp(r,{kind:'money',amt:-a,cat:'vir',note:'Virement à '+ROLE_LABELS[to]+(n?' — '+n:'')});addOp(to,{kind:'money',amt:a,cat:'vir',note:'Virement de '+ROLE_LABELS[r]+(n?' — '+n:'')});
+  sheet=null;pushState();render();toast('🔁 '+eb(a)+' envoyés à '+ROLE_LABELS[to]);});
 }
-function payOk(){var r=view,a=amount(),n=val('f-note');if(!a||!n)return bad('Indique quoi et combien');if(a>(state.money[r]||0))return bad('Solde insuffisant');addOp(r,{kind:'money',amt:-a,cat:val('f-cat'),note:n});sheet=null;pushState();render();toast('💳 Paiement effectué');}
-function repayOk(){var r=view,a=Math.min(amount(),state.debt[r]||0);if(!a)return bad('Montant invalide');if(a>(state.money[r]||0))return bad('Solde insuffisant');addOp(r,{kind:'repay',amt:a,note:'Remboursement du crédit'});sheet=null;pushState();render();toast('🏛 '+eb(a)+' remboursés');}
+function payOk(){var r=view,a=amount(),n=val('f-note');if(!a||!n)return bad('Indique quoi et combien');if(a>(state.money[r]||0))return bad('Solde insuffisant');var c=val('f-cat');withPin('Paiement de '+eb(a),function(){addOp(r,{kind:'money',amt:-a,cat:c,note:n});sheet=null;pushState();render();toast('💳 Paiement effectué');});}
+function repayOk(){var r=view,a=Math.min(amount(),state.debt[r]||0);if(!a)return bad('Montant invalide');if(a>(state.money[r]||0))return bad('Solde insuffisant');withPin('Remboursement de '+eb(a),function(){addOp(r,{kind:'repay',amt:a,note:'Remboursement du crédit'});sheet=null;pushState();render();toast('🏛 '+eb(a)+' remboursés');});}
 
+document.getElementById('pin-k').innerHTML=['1','2','3','4','5','6','7','8','9','','0','⌫'].map(function(k){return '<button'+(k===''?' style="visibility:hidden"':'')+' onclick="pinKey(\''+k+'\')">'+k+'</button>';}).join('');
+var pinAsked=false;function maybeSetup(){if(role&&role!=='mj'&&!pinAsked&&state.pins&&!state.pins[role]){pinAsked=true;setupPin(null);}}
 (function(){
   var params=new URLSearchParams(window.location.search),codeParam=params.get('code'),roleParam=params.get('role');
   if(codeParam){var lc=document.getElementById('lcode');if(lc)lc.value=codeParam;}
