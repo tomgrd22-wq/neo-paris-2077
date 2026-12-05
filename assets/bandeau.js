@@ -24,14 +24,14 @@ if(!document.getElementById('np-bd-css')){
 var uid=0;
 function svg(k,p,src,VW){
   VW=VW||1964;var D=VW-1964,X=function(x){return x+D;},PL=930+Math.round(D*.55),GK=(X(1950)-PL)/1020;
-  var u='bd'+(uid++),S='<svg viewBox="0 0 '+VW+' 1128" preserveAspectRatio="none" aria-hidden="true"><defs>'
+  var u='bd'+(uid++),S='<svg viewBox="0 0 '+VW+' 1128" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>'
   +'<linearGradient id="'+u+'m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#d9d9d9"/><stop offset=".55" stop-color="#a9a9a9"/><stop offset="1" stop-color="#e9e9e9"/></linearGradient>'
   +'<radialGradient id="'+u+'s"><stop offset="0" stop-color="#f4f4f4"/><stop offset="1" stop-color="#8d8d8d"/></radialGradient>'
   +'<pattern id="'+u+'g" width="14" height="14" patternUnits="userSpaceOnUse"><path d="M14 0H0V14" fill="none" stroke="rgba(255,255,255,.035)"/></pattern>'
   +'<pattern id="'+u+'h" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="skewX(-30)"><rect width="5" height="12" fill="#2a2a2a"/></pattern>'
   +'<clipPath id="'+u+'l"><rect x="'+PL+'" y="86" width="'+(X(1950)-PL)+'" height="952"/></clipPath><clipPath id="'+u+'i"><rect x="40" y="86" width="'+X(1910)+'" height="952"/></clipPath></defs>'
   +'<rect width="'+VW+'" height="1128" fill="#252525"/><rect width="'+VW+'" height="1128" fill="url(#'+u+'g)"/><rect x="40" y="86" width="'+X(1910)+'" height="952" fill="#2d2d2b"/>'
-  +'<g clip-path="url(#'+u+'i)"><g class="ti"><text class="ft" x="78" y="1036" font-size="1320" textLength="'+p.tl+'" lengthAdjust="spacingAndGlyphs" fill="'+p.c+'">'+p.t+'</text></g></g>'
+  +'<g clip-path="url(#'+u+'i)"><g class="ti"><text class="ft" x="78" y="1036" font-size="1320" fill="'+p.c+'">'+p.t+'</text></g></g>'
   +'<rect x="'+PL+'" y="86" width="'+(X(1950)-PL)+'" height="952" fill="'+p.c+'"/>'
   +'<g clip-path="url(#'+u+'l)" opacity=".3" style="mix-blend-mode:multiply"><image href="'+src+'" x="'+Math.round(PL+200*GK)+'" y="'+Math.round(30-40*(GK-1))+'" width="'+Math.round(868*GK)+'" style="filter:grayscale(1) contrast(1.4)"/></g>'
   +'<rect x="'+PL+'" y="86" width="'+(X(1950)-PL)+'" height="952" fill="'+p.d+'" opacity=".12"/>'
@@ -63,6 +63,7 @@ function render(el,force){
   var st=full?' style="aspect-ratio:auto;height:100%"':'';
   el.innerHTML=href?'<a class="np-bd" href="'+href+'"'+st+'>'+h+'</a>':'<div class="np-bd"'+st+'>'+h+'</div>';
   el.dataset.vw=VW;
+  if(el.hasAttribute('data-full')&&window.ResizeObserver&&!el._ro){el._ro=new ResizeObserver(function(){var r=el.getBoundingClientRect();if(!r.width||!r.height)return;var want=r.width/r.height>=1.741?Math.round(1128*r.width/r.height):1964;if(Math.abs(want-(+el.dataset.vw||0))>8)render(el,true);});el._ro.observe(el);}
 }
 var rzT;window.addEventListener('resize',function(){clearTimeout(rzT);rzT=setTimeout(function(){[].forEach.call(document.querySelectorAll('.np-bandeau[data-full]'),function(el){render(el,true);});},150);});
 function all(){[].forEach.call(document.querySelectorAll('.np-bandeau'),render);}
