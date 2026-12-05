@@ -432,7 +432,7 @@ function render(){
 /* ═════ MENU PRINCIPAL : le bandeau du personnage en plein écran à la connexion ═════ */
 var MM_KEY={tamuro:'tamuro',kiki:'kiki',keiyo:'keiyo',fury:'fury',hunter:'moon'};
 var mmShown=false;
-function mmBtn(label,url,cls,ico){return '<a class="mm-b '+(cls||'')+'" '+(url?'href="'+url+'" target="_blank"':'')+'><span>'+ico+' '+label+'</span></a>';}
+function mmBtn(label,url,cls,ico){return '<a class="mm-b '+(cls||'')+'" '+(url?'href="'+url+'"':'')+'><span>'+ico+' '+label+'</span></a>';}
 function showMainMenu(role){
   var c=CHARACTERS[role],k=MM_KEY[role];if(!c||!k||!window.npBandeau)return;
   var qs='?code='+encodeURIComponent(getSessionCode()||'')+'&role='+role;
@@ -454,7 +454,8 @@ function mmAfterRender(){
   var b=document.getElementById('mm-open');
   if(!role||!getSessionCode()){if(b)b.remove();var m=document.getElementById('mm');if(m)m.remove();return;}
   if(!b){b=document.createElement('button');b.id='mm-open';b.className='mm-open';b.textContent='☰ MENU';b.onclick=function(){showMainMenu(getRole());};document.body.appendChild(b);}
-  if(!mmShown){mmShown=true;showMainMenu(role);}
+  var _k='np_mm_'+role+'_'+getSessionCode();var _seen=false;try{_seen=sessionStorage.getItem(_k);}catch(e){}
+  if(!mmShown&&!_seen){mmShown=true;try{sessionStorage.setItem(_k,'1');}catch(e){}showMainMenu(role);}
 }
 function renderPending(){
   var html='<div class="hero"><div class="hero-eyebrow">// EN ATTENTE //</div><div class="hero-title">NEO-PARIS 2077</div><div class="hero-sub">Compte en attente de validation par le MJ</div></div>';
@@ -481,7 +482,7 @@ function renderAuth(){
   html+='<button class="authbox-btn" id="auth-submit-btn" onclick="submitAuth()">'+(authMode==='login'?'ENTRER':'CRÉER LE COMPTE')+'</button>';
   html+='<div class="authbox-err" id="auth-err"></div><div class="authbox-msg" id="auth-msg"></div>';
   html+='</div>';
-  html+='<div class="foot">NEO-PARIS / 2077 — PORTAIL DE CAMPAGNE<br><a href="guide-joueur.html" target="_blank" style="color:rgba(0,255,136,.5);text-decoration:none;letter-spacing:2px;">❓ PREMIÈRE FOIS ICI ? LIS LE GUIDE DU JOUEUR</a><br><a href="fichier-personnages.html" style="color:rgba(255,255,255,.5);text-decoration:none;letter-spacing:2px;">🗂 FICHIER DES PERSONNAGES</a></div>';
+  html+='<div class="foot">NEO-PARIS / 2077 — PORTAIL DE CAMPAGNE<br><a href="guide-joueur.html" style="color:rgba(0,255,136,.5);text-decoration:none;letter-spacing:2px;">❓ PREMIÈRE FOIS ICI ? LIS LE GUIDE DU JOUEUR</a><br><a href="fichier-personnages.html" style="color:rgba(255,255,255,.5);text-decoration:none;letter-spacing:2px;">🗂 FICHIER DES PERSONNAGES</a></div>';
   return html;
 }
 function setAuthMode(m){authMode=m;render();}
@@ -618,7 +619,7 @@ function changeSessionCode(){
 function dossierCard(key,url,ico,name,color){
   if(currentHidden[key])return '';
   if(currentLocks[key])return '<div class="personal-card locked" style="--c:'+color+';"><div class="personal-card-ico">🔒</div><div class="personal-card-title">'+name+'</div><div class="lock-badge">VERROUILLÉ PAR LE MJ</div></div>';
-  return '<a class="personal-card" href="'+url+'" target="_blank" style="--c:'+color+';"><div class="personal-card-ico">'+ico+'</div><div class="personal-card-title">'+name+'</div></a>';
+  return '<a class="personal-card" href="'+url+'" style="--c:'+color+';"><div class="personal-card-ico">'+ico+'</div><div class="personal-card-title">'+name+'</div></a>';
 }
 function renderPersonal(role){
   var c=CHARACTERS[role];
@@ -629,14 +630,14 @@ function renderPersonal(role){
     +'<div class="personal-sub">'+c.title+'</div></div>';
   html+=homeTiles('player');
   html+='<div class="personal-grid" data-pane="perso">'
-    +'<a class="personal-card" href="'+c.tool+qs+'" target="_blank" style="--c:'+c.color+';"><div class="personal-card-ico">🎮</div><div class="personal-card-title">OUTIL DE JEU</div></a>'
+    +'<a class="personal-card" href="'+c.tool+qs+'" style="--c:'+c.color+';"><div class="personal-card-ico">🎮</div><div class="personal-card-title">OUTIL DE JEU</div></a>'
     +dossierCard('dossier_'+role,c.dossier,'📖','DOSSIER PERSONNEL',c.color)
     +(c.fiche?dossierCard('fiche_'+role,c.fiche,'🗒','FICHE DE PERSONNAGE',c.color):'')
-    +(c.telephone?'<a class="personal-card" href="'+c.telephone+qs+'" target="_blank" style="--c:'+c.color+';"><div class="personal-card-ico">☎</div><div class="personal-card-title">TÉLÉPHONE</div></a>':'')
-    +(c.extra?'<a class="personal-card" href="'+c.extra.url+qs+'" target="_blank" style="--c:'+c.color+';"><div class="personal-card-ico">'+c.extra.ico+'</div><div class="personal-card-title">'+c.extra.name+'</div></a>':'')
+    +(c.telephone?'<a class="personal-card" href="'+c.telephone+qs+'" style="--c:'+c.color+';"><div class="personal-card-ico">☎</div><div class="personal-card-title">TÉLÉPHONE</div></a>':'')
+    +(c.extra?'<a class="personal-card" href="'+c.extra.url+qs+'" style="--c:'+c.color+';"><div class="personal-card-ico">'+c.extra.ico+'</div><div class="personal-card-title">'+c.extra.name+'</div></a>':'')
     +'</div>';
 
-  function pcard(ico,label,url){return '<a class="personal-card" href="'+url+qs+'" target="_blank" style="--c:'+c.color+';"><div class="personal-card-ico">'+ico+'</div><div class="personal-card-title">'+label+'</div></a>';}
+  function pcard(ico,label,url){return '<a class="personal-card" href="'+url+qs+'" style="--c:'+c.color+';"><div class="personal-card-ico">'+ico+'</div><div class="personal-card-title">'+label+'</div></a>';}
   function plabel(txt){return '<div style="text-align:center;margin-top:22px;font-family:\'Share Tech Mono\',monospace;font-size:9px;letter-spacing:3px;color:rgba(255,255,255,.25);">'+txt+'</div>';}
   function itemCard(item,href){
     if(currentHidden[item.key])return '';
@@ -644,7 +645,7 @@ function renderPersonal(role){
       return '<div class="personal-card locked" style="--c:'+item.color+';"><div class="personal-card-ico">🔒</div><div class="personal-card-title">'+item.name+'</div><div class="lock-badge">VERROUILLÉ PAR LE MJ</div></div>';
     }
     var dn=currentDone[item.key];
-    return '<a class="personal-card'+(dn?' done':'')+'" href="'+href+'" target="_blank" style="--c:'+item.color+';"><div class="personal-card-ico">'+item.ico+'</div><div class="personal-card-title">'+item.name+'</div>'+(dn?'<div class="done-badge">✔ ACCOMPLIE</div>':'')+'</a>';
+    return '<a class="personal-card'+(dn?' done':'')+'" href="'+href+'" style="--c:'+item.color+';"><div class="personal-card-ico">'+item.ico+'</div><div class="personal-card-title">'+item.name+'</div>'+(dn?'<div class="done-badge">✔ ACCOMPLIE</div>':'')+'</a>';
   }
   function lockableGroup(catName){
     return LOCKABLE.filter(function(item){return item.cat===catName;}).map(function(item){
@@ -805,7 +806,7 @@ function renderMJ(){
   return html;
 }
 function tool(ico,title,desc,color,url){
-  return '<a class="card" href="'+url+'" target="_blank" style="--c:'+color+';"><span class="card-ico">'+ico+'</span><div class="card-title">'+title+'</div><div class="card-desc">'+desc+'</div></a>';
+  return '<a class="card" href="'+url+'" style="--c:'+color+';"><span class="card-ico">'+ico+'</span><div class="card-title">'+title+'</div><div class="card-desc">'+desc+'</div></a>';
 }
 
 function doLogout(){
@@ -1047,7 +1048,7 @@ function setTab(id){
   npTab=id;applyTab(true);
   if((!isMJ()||viewAs)&&arguments[1]!==false){
     var one=document.querySelectorAll('#wrap [data-pane="'+id+'"] a.personal-card[href]');
-    if(id!=='accueil'&&one.length===1){try{window.open(one[0].href,'_blank');}catch(e){}}
+    if(id!=='accueil'&&one.length===1){try{location.href=one[0].href;}catch(e){}}
   }
   window.scrollTo({top:0,behavior:'smooth'});
 }
