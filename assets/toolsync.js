@@ -71,5 +71,7 @@ function mj(c){
   return true;
 }
 function send(to,type,data){var d=data||{};d.to=to;d.type=type;d._n=Date.now()+Math.random();put(base+'/mj',d,false);}
-window.NPTools={player:player,pub:pub,event:event,mj:mj,send:send,code:function(){return code;},ROLES:ROLES};
+function keep(to,type,data){var d=data||{};d.to=to;d.type=type;d.t=Date.now();put(base+'/key/'+to,d,true);}
+function unkeep(to){var f=function(){try{mc.publish(base+'/key/'+to,'',{qos:0,retain:true});}catch(e){}};if(ready)f();else queue.push(f);}
+window.NPTools={player:player,pub:pub,event:event,mj:mj,send:send,keep:keep,unkeep:unkeep,code:function(){return code;},ROLES:ROLES};
 })();

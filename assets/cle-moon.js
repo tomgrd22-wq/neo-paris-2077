@@ -2,11 +2,13 @@
 (function(){
 if(window.__npKey)return;window.__npKey=1;
 var path=location.pathname;
-if(!/\/personnages\//.test(path)||/moon-piratage|tamuro-viseur-3d/.test(path))return;
+var PORTAL=!/\/(personnages|outils-session|activites|missions|lore|dossiers|fiches|minijeux|ambiance)\//.test(path)&&/(\/|index\.html)$/.test(path);
+if((!/\/personnages\//.test(path)&&!PORTAL)||/moon-piratage|tamuro-viseur-3d/.test(path))return;
 var TM={CAM:['cam','📹','Caméra de rue'],POR:['porte','🚪','Porte blindée'],DRO:['drone','🛸','Drone de sécurité'],TER:['term','💻','Terminal Arasaka'],SER:['serv','🗄','Serveur central corpo'],PNJ:['pnj','🧠','Cyberware ennemi']};
-var pm=path.match(/(tamuro|kiki|keiyo|fury)/),ME=pm&&pm[1];if(!ME)return;
+var pm=path.match(/(tamuro|kiki|keiyo|fury)/),ME=pm&&pm[1];if(!ME&&!PORTAL)return;
+function me(){if(ME)return ME;try{var u=window.currentUserData;if(u&&u.approved&&!u.isMJ&&/^(tamuro|kiki|keiyo|fury)$/.test(u.role))return u.role;}catch(e){}return null;}
 function norm(c){return String(c||'').trim().toLowerCase().replace(/\s+/g,'_');}
-function sessionCode(){try{var i=JSON.parse(localStorage.getItem('np_ident'));if(i&&i.code)return i.code;}catch(e){}try{if(window.sCode)return norm(window.sCode);}catch(e){}return '';}
+function sessionCode(){try{if(PORTAL&&window.getSessionCode){var g=getSessionCode();return g?norm(g):'';}}catch(e){}try{var i=JSON.parse(localStorage.getItem('np_ident'));if(i&&i.code)return i.code;}catch(e){}try{if(window.sCode)return norm(window.sCode);}catch(e){}return '';}
 function hash(s){var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return h;}
 function ack(sc,code){return ('0000'+(hash(sc+'|ack|'+code)%1679616).toString(36)).slice(-4).toUpperCase();}
 function mqttReady(f){if(typeof mqtt!=='undefined')return f();var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/mqtt/dist/mqtt.min.js';s.onload=f;document.head.appendChild(s);}
@@ -22,7 +24,7 @@ function alertScreen(){
   o.style.cursor='pointer';o.onclick=function(){o.onclick=null;codeScreen();};beep();
 }
 function codeScreen(msg){
-  var p=pend();ov('<h1>🔑 CODE DE MOON</h1><p>Entre le code d\'accès que Moon te donne</p><input id="mk-in" placeholder="MN-XXX-000-000" autocomplete="off"><div><button onclick="__mkCheck()">VALIDER</button></div><div id="mk-err" style="color:#ff4060;min-height:22px;margin-top:8px">'+(msg||'')+'</div>');
+  var p=pend()||{};ov('<h1>🔑 CODE DE MOON</h1><p>'+(p.code?'Le MJ t\'a transmis le code : vérifie-le et valide':'Entre le code d\'accès que Moon te donne')+'</p><input id="mk-in" placeholder="MN-XXX-000-000" autocomplete="off" value="'+(p.code||'')+'"><div><button onclick="__mkCheck()">VALIDER</button></div><div id="mk-err" style="color:#ff4060;min-height:22px;margin-top:8px">'+(msg||'')+'</div>');
 }
 window.__mkCheck=function(){
   var p=pend(),c=document.getElementById('mk-in').value.trim().toUpperCase(),m=c.match(/^MN-([A-Z]{3})-([0-9A-Z]{3})-([0-9A-Z]{3})$/),sc=sessionCode();
@@ -33,25 +35,26 @@ window.__mkCheck=function(){
   if(p&&TM[m[1]][0]!==p.target)return codeScreen('✖ Ce code ne correspond pas à la cible piratée.');
   var age=(Math.floor(Date.now()/60000)%46656-parseInt(m[2],36)+46656)%46656;if(age>240)return codeScreen('✖ Code expiré.');
   var a=ack(sc,c);ev('a validé le code de Moon ('+c+') — code retour : '+a);
-  localStorage.setItem('np_moonkey','done');
+  localStorage.setItem('np_moonkey','done');try{window.__mkClear&&__mkClear();}catch(e){}
   var o=ov('<h1>✔ ACCÈS VALIDÉ</h1><p>TRANSMETS CE CODE À MOON</p><div class="ack">'+a+'</div><div><button onclick="document.getElementById(\'mk-ov\').remove()">FERMER</button></div>');
 };
 var started=false;
 function listen(){
-  var sc=sessionCode();if(!sc||started)return;started=true;
+  var sc=sessionCode(),who=me();if(!sc||!who||started)return;started=true;ME=who;var KT='spectre_tools_v1_'+sc+'/key/'+who;
   mqttReady(function(){try{
     var m=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{clientId:'kl'+Date.now()+Math.random().toString(36).slice(2,5),clean:true,reconnectPeriod:5000});
-    m.on('connect',function(){m.subscribe('spectre_tools_v1_'+sc+'/mj');});
-    m.on('message',function(t,b){var d;try{d=JSON.parse(b.toString());}catch(e){return;}
+    m.on('connect',function(){m.subscribe(['spectre_tools_v1_'+sc+'/mj',KT]);});window.__mkClear=function(){try{m.publish(KT,'',{retain:true});}catch(e){}};
+    m.on('message',function(t,b){var d;if(!b||!b.length)return;try{d=JSON.parse(b.toString());}catch(e){return;}
+      if(d&&d.t&&Date.now()-d.t>20*60000)return;
       if(!d||d.type!=='moonKey'||d.to!==ME)return;
       try{if(window.role==='mj')return;}catch(e){}
       try{if(localStorage.getItem('np_moonkey_n')===String(d.nonce))return;localStorage.setItem('np_moonkey_n',String(d.nonce));}catch(e){}
-      localStorage.setItem('np_moonkey',JSON.stringify({target:d.target,name:d.name}));alertScreen();});
+      localStorage.setItem('np_moonkey',JSON.stringify({target:d.target,name:d.name,code:d.fromMj?d.code:''}));alertScreen();});
   }catch(e){}});
 }
 function boot(){
   var iv=setInterval(function(){
-    if(sessionCode()){clearInterval(iv);listen();var p=pend();if(p&&p!=='done'&&typeof p==='object')alertScreen();}
+    if(sessionCode()&&me()){clearInterval(iv);listen();var p=pend();if(p&&p!=='done'&&typeof p==='object')alertScreen();}
   },1500);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();

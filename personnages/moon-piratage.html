@@ -309,8 +309,9 @@ function moonState(){return {codes:codes().slice(0,8),logs:logs.slice(-15),cur:S
 /* ── clé : un joueur au hasard doit valider le code, puis renvoie un code retour à Moon ── */
 var MK=null,MKW=['tamuro','kiki','keiyo','fury'],MKN={tamuro:'Tamuro',kiki:'Kiki',keiyo:'Keiyo',fury:'Fury'};
 function mkPick(){
-  if(!MK)return;var o=MKW.filter(function(x){return x!==MK.who;});MK.who=o[r(o.length)];MK.ok=false;
-  if(window.NPTools)NPTools.send(MK.who,'moonKey',{target:MK.t.id,name:MK.t.n,nonce:Date.now()});
+  if(!MK)return;var o=MKW.filter(function(x){return x!==MK.who;});if(MK.who&&window.NPTools&&NPTools.unkeep)NPTools.unkeep(MK.who);MK.who=o[r(o.length)];MK.ok=false;
+  var pl={target:MK.t.id,name:MK.t.n,nonce:Date.now()};
+  if(window.NPTools){NPTools.send(MK.who,'moonKey',pl);if(NPTools.keep)NPTools.keep(MK.who,'moonKey',{target:pl.target,name:pl.name,nonce:pl.nonce,code:MK.code,who:MK.who});}
   if(window.NPTools)NPTools.event('désigne '+MKN[MK.who]+' pour valider le code '+MK.code);
   mkPaint();
 }

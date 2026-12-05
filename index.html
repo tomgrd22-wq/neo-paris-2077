@@ -473,7 +473,7 @@ function render(){
     if(!getSessionCode()){wrap.innerHTML=renderSessionPrompt();return;}
     connectLocks();
     if(viewAs){wrap.innerHTML=renderViewAsBar()+renderPersonal(viewAs);if(window.npBandeau)npBandeau();return;}
-    wrap.innerHTML=renderMJ();loadPlayers();return;
+    wrap.innerHTML=renderMJ();loadPlayers();keysConnect();return;
   }
   var role=getRole();
   if(!role){wrap.innerHTML=renderPicker();return;}
@@ -517,6 +517,29 @@ document.addEventListener('click',function(e){
 function mmBackEnsure(){if(!document.body||document.getElementById('mm-back'))return;var b=document.createElement('a');b.id='mm-back';b.className='mm-back';b.innerHTML='<span>◀ MENU</span>';b.onclick=function(){setTab('accueil');};document.body.appendChild(b);}
 function ntEnsure(){mmBackEnsure();if(!document.body||document.getElementById('nt-tog'))return;var b=document.createElement('button');b.id='nt-tog';b.className='nt-tog';b.onclick=ntToggle;document.body.appendChild(b);ntPaint();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ntEnsure);else ntEnsure();
+
+/* ═════ MJ : clés de piratage de Moon en attente → envoyer le code au joueur ═════ */
+var keysMc=null,keysCode='',keysList={};
+function keysConnect(){
+  var code=getSessionCode();if(!isMJ()||!code||!window.mqtt)return;
+  if(keysMc&&keysCode===code){keysPaint();return;}
+  if(keysMc){try{keysMc.end(true);}catch(e){}}keysCode=code;keysList={};
+  var base='spectre_tools_v1_'+code+'/key/';
+  keysMc=mqtt.connect(LOCK_BROKER,{clientId:'kmj'+Date.now(),clean:true,reconnectPeriod:4000});
+  keysMc.on('connect',function(){keysMc.subscribe(base+'+');});
+  keysMc.on('message',function(t,b){var who=t.slice(base.length);if(!b||!b.length){delete keysList[who];}else{try{keysList[who]=JSON.parse(b.toString());}catch(e){}}keysPaint();});
+}
+function keysPaint(){
+  var el=document.getElementById('mj-keys');if(!el)return;var ks=Object.keys(keysList).filter(function(w){var d=keysList[w];return d&&d.code&&(!d.t||Date.now()-d.t<20*60000);});
+  if(!ks.length){el.innerHTML='<div class="note">Aucune clé en attente.</div>';return;}
+  el.innerHTML=ks.map(function(w){var d=keysList[w],c=CHARACTERS[w]||{name:w,color:'#00ccff'};
+    return '<div class="lockctrl-row" style="--c:'+c.color+'"><div class="lockctrl-info"><span class="lockctrl-ico">🔑</span><div><div class="lockctrl-name">'+esc(c.name)+' — '+esc(d.name||'')+'</div><div class="lockctrl-desc">Code : <b style="color:#fff;letter-spacing:2px">'+esc(d.code)+'</b>'+(d.fromMj?' · <span style="color:#00ff88">envoyé par toi</span>':'')+'</div></div></div>'
+      +'<div class="lockctrl-btns"><button class="lockctrl-btn off" onclick="keysSend(\''+w+'\')">📨 ENVOYER LE CODE À '+esc(c.name.toUpperCase())+'</button></div></div>';}).join('');
+}
+function keysSend(w){
+  var d=keysList[w];if(!d||!keysMc)return;var n=Object.assign({},d,{fromMj:true,nonce:Date.now(),t:Date.now()});
+  keysMc.publish('spectre_tools_v1_'+keysCode+'/key/'+w,JSON.stringify(n),{retain:true});
+}
 function renderPending(){
   var html='<div class="hero"><div class="hero-eyebrow">// EN ATTENTE //</div><div class="hero-title">NEO-PARIS 2077</div><div class="hero-sub">Compte en attente de validation par le MJ</div></div>';
   html+='<div class="authbox" style="text-align:center;"><div class="authbox-msg" style="color:#ffc83c;">Ton compte a bien été créé. Reviens dans quelques minutes, le temps que le MJ le valide.</div></div>';
@@ -769,6 +792,7 @@ function renderMJ(){
   html+='<div class="section" data-pane="session"><div class="section-title">👥 Joueurs &amp; rôles</div>'
     +'<div class="note" style="margin-top:0;margin-bottom:12px;">Change le rôle d\'un joueur (il est mis à jour chez lui en direct), approuve un compte ou ouvre sa vue.</div><div id="mj-players"><div class="note">Chargement…</div></div></div>';
 
+  html+='<div class="section" data-pane="session"><div class="section-title">🔑 Clés de piratage de Moon</div><div class="note" style="margin-top:0;margin-bottom:12px;">Quand Moon réussit un piratage, le joueur tiré au sort apparaît ici. Tu peux lui envoyer le code directement : il le retrouve pré-rempli dans son alerte.</div><div id="mj-keys"><div class="note">Aucune clé en attente.</div></div></div>';
   html+='<div class="section" data-pane="session"><div class="section-title">🔒 Contrôle d\'accès</div>'
     +'<div class="note" style="margin-top:0;margin-bottom:12px;">Verrouille ou débloque n\'importe quel outil, activité ou mission pour tes joueurs.</div>'
     +'<button class="lock-open-btn" onclick="openLockModal()">🔒 GÉRER LES VERROUS</button>'
