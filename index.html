@@ -238,16 +238,29 @@ body.has-tabs .wrap{padding-top:136px!important;}
 #mm .mm-b.lock{opacity:.4;pointer-events:none}
 #mm .mm-hint{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:3px;color:rgba(255,255,255,.35)}
 .mm-open{position:fixed;left:12px;top:12px;z-index:50;background:#151517;color:#fff;border:1px solid rgba(255,255,255,.3);padding:7px 11px;font:12px Anton,Impact,sans-serif;letter-spacing:2px;cursor:pointer}
-.home-menu{--mw:min(96vw,calc((100vh - 290px)*1.741));width:var(--mw);margin:-30px 0 30px calc((100% - var(--mw))/2);display:flex;flex-direction:column;align-items:center;gap:14px}
-.home-menu .np-bandeau{margin:0;padding:0;width:100%;max-width:none}
-.home-menu .mm-nav{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;width:100%}
-.home-menu .mm-b{display:inline-block;padding:2px;text-decoration:none;background:linear-gradient(135deg,#e6e7ea,#5c5e63 50%,#e6e7ea);cursor:pointer}
-.home-menu .mm-b span{display:flex;align-items:center;gap:9px;padding:11px 18px;background:#151517;color:#fff;font-family:Anton,Impact,sans-serif;font-size:clamp(12px,1.5vw,15px);letter-spacing:3px;transition:.2s}
-.home-menu .mm-b:hover span{background:var(--c);color:#111}
-.home-menu .mm-b.alt span{background:#232326;color:rgba(255,255,255,.8)}
+body.pl #np-tabs{display:none!important}
+body.pl.has-tabs .wrap{padding-top:70px!important}
+.home-menu{position:fixed;top:34px;left:0;right:0;bottom:0;z-index:780;background:#1c1c1e;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.home-menu .np-bandeau{position:absolute;inset:0;margin:0;padding:0;max-width:none;width:100%;height:100%}
+.home-menu .mm-side{position:absolute;z-index:5;left:3.2%;bottom:12%;display:flex;flex-direction:column;align-items:flex-start;gap:9px}
+.home-menu .mm-side .sep{height:6px}
+.home-menu .mm-b{display:inline-block;padding:2px;text-decoration:none;background:linear-gradient(135deg,#e6e7ea,#5c5e63 50%,#e6e7ea);cursor:pointer;animation:mmIn .5s both}
+.home-menu .mm-b span{display:flex;align-items:center;gap:10px;min-width:clamp(190px,15vw,270px);padding:clamp(8px,1.1vh,13px) 18px;background:rgba(18,18,20,.94);color:#fff;font-family:Anton,Impact,sans-serif;font-size:clamp(13px,1.45vh,18px);letter-spacing:3px;transition:.2s}
+.home-menu .mm-b:hover span{background:var(--c);color:#111;padding-left:26px}
+.home-menu .mm-b.alt span{background:rgba(35,35,38,.94);color:rgba(255,255,255,.82)}
 .home-menu .mm-b.alt:hover span{background:var(--c);color:#111}
+.home-menu .mm-b.mini span{min-width:0;font-size:11px;padding:7px 12px;color:rgba(255,255,255,.6)}
 .home-menu .mm-b.lock{opacity:.4;pointer-events:none}
-.home-menu .mm-hint{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:3px;color:rgba(255,255,255,.35);text-align:center}
+@keyframes mmIn{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+@media (max-aspect-ratio:1741/1000){
+ .home-menu{flex-direction:column;justify-content:flex-start;overflow:auto;padding:14px 10px 70px}
+ .home-menu .np-bandeau{position:relative;inset:auto;height:auto;flex:none}
+ .home-menu .mm-side{position:static;margin-top:14px;align-items:stretch;width:min(420px,100%)}
+ .home-menu .mm-b span{min-width:0;justify-content:center}
+}
+.mm-back{position:fixed;left:12px;top:44px;z-index:790;padding:2px;background:linear-gradient(135deg,#e6e7ea,#5c5e63 50%,#e6e7ea);cursor:pointer;display:none}
+.mm-back span{display:block;padding:8px 14px;background:#151517;color:#fff;font:13px Anton,Impact,sans-serif;letter-spacing:3px}
+body.pl:not(.pl-home) .mm-back{display:block}
 .nt-tog{position:fixed;left:56px;bottom:14px;z-index:8900;background:#151517;color:#fff;border:1px solid rgba(255,255,255,.3);padding:7px 11px;font:11px 'Share Tech Mono',monospace;letter-spacing:1px;cursor:pointer;border-radius:4px}
 .nt-tog b{color:var(--ntc,#888)}
 #boot{position:fixed;inset:0;z-index:9000;background:#020204;display:flex;align-items:center;justify-content:center;flex-direction:column;overflow:hidden;transition:opacity .5s ease,visibility .5s;}
@@ -450,13 +463,15 @@ function homeMenu(role,qs){
   var dos=H('dossier_'+role)?'':mmBtn('DOSSIER',L('dossier_'+role)?'':c.dossier,L('dossier_'+role)?'lock':'',L('dossier_'+role)?'🔒':'📖');
   var fic=(!c.fiche||H('fiche_'+role))?'':mmBtn('FICHE',L('fiche_'+role)?'':c.fiche,L('fiche_'+role)?'lock':'',L('fiche_'+role)?'🔒':'🗒');
   var tab=function(id,ico,n){return '<a class="mm-b alt" onclick="setTab(\''+id+'\')"><span>'+ico+' '+n+'</span></a>';};
+  var d=0,an=function(h){return h.replace('class="mm-b','style="animation-delay:'+(0.05*d++).toFixed(2)+'s" class="mm-b');};
   return '<div class="home-menu" data-pane="accueil" style="--c:'+c.color+'">'
-    +'<div class="np-bandeau" data-p="'+k+'"></div>'
-    +'<div class="mm-nav">'+mmBtn('OUTIL DE JEU',c.tool+qs,'','🎮')+dos+fic
-    +(c.telephone?mmBtn('TÉLÉPHONE',c.telephone+qs,'','☎'):'')
-    +(c.extra?mmBtn(c.extra.name,c.extra.url+qs,'',c.extra.ico):'')+'</div>'
-    +'<div class="mm-nav">'+tab('seance','🎬','SÉANCE')+tab('activites','🎲','ACTIVITÉS')+tab('missions','🎯','MISSIONS')+tab('arcade','🕹','ARCADE')+'</div>'
-    +'<div class="mm-hint">// '+esc(c.name)+' — SESSION '+esc(getSessionCode()||'')+' //</div></div>';
+    +'<div class="np-bandeau" data-p="'+k+'" data-full></div>'
+    +'<div class="mm-side">'+an(mmBtn('OUTIL DE JEU',c.tool+qs,'','🎮'))+(dos?an(dos):'')+(fic?an(fic):'')
+    +(c.telephone?an(mmBtn('TÉLÉPHONE',c.telephone+qs,'','☎')):'')
+    +(c.extra?an(mmBtn(c.extra.name,c.extra.url+qs,'',c.extra.ico)):'')
+    +'<div class="sep"></div>'+an(tab('seance','🎬','SÉANCE'))+an(tab('activites','🎲','ACTIVITÉS'))+an(tab('missions','🎯','MISSIONS'))+an(tab('arcade','🕹','ARCADE'))+an(tab('perso','🧑‍🚀','MON PERSONNAGE'))
+    +'<div class="sep"></div><div style="display:flex;gap:8px">'+an('<a class="mm-b alt mini" onclick="changeSessionCode()"><span>↺ SESSION '+esc(getSessionCode()||'')+'</span></a>')+(isMJ()&&viewAs?an('<a class="mm-b alt mini" onclick="setViewAs(null)"><span>✖ VUE MJ</span></a>'):an('<a class="mm-b alt mini" onclick="doLogout()"><span>⏻ QUITTER</span></a>'))+'</div>'
+    +'</div></div>';
 }
 
 /* ═════ CHOIX : ouvrir les liens dans un nouvel onglet ou non (mémorisé sur l'appareil) ═════ */
@@ -470,7 +485,8 @@ document.addEventListener('click',function(e){
   if(e.ctrlKey||e.metaKey||e.shiftKey||e.button!==0)return;
   if(ntOn()){e.preventDefault();window.open(a.href,'_blank');}
 },true);
-function ntEnsure(){if(!document.body||document.getElementById('nt-tog'))return;var b=document.createElement('button');b.id='nt-tog';b.className='nt-tog';b.onclick=ntToggle;document.body.appendChild(b);ntPaint();}
+function mmBackEnsure(){if(!document.body||document.getElementById('mm-back'))return;var b=document.createElement('a');b.id='mm-back';b.className='mm-back';b.innerHTML='<span>◀ MENU</span>';b.onclick=function(){setTab('accueil');};document.body.appendChild(b);}
+function ntEnsure(){mmBackEnsure();if(!document.body||document.getElementById('nt-tog'))return;var b=document.createElement('button');b.id='nt-tog';b.className='nt-tog';b.onclick=ntToggle;document.body.appendChild(b);ntPaint();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ntEnsure);else ntEnsure();
 function renderPending(){
   var html='<div class="hero"><div class="hero-eyebrow">// EN ATTENTE //</div><div class="hero-title">NEO-PARIS 2077</div><div class="hero-sub">Compte en attente de validation par le MJ</div></div>';
@@ -1080,6 +1096,8 @@ function applyTab(animate){
   Array.prototype.forEach.call(inner.querySelectorAll('a'),function(a){var on=a.getAttribute('data-t')===npTab;a.classList.toggle('on',on);if(on)act=a;});
   var ind=document.getElementById('tab-ind');
   if(act&&ind){ind.style.left=act.offsetLeft+'px';ind.style.width=act.offsetWidth+'px';try{act.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});}catch(e){}}
+  var _pl=!!(effRole()&&!(isMJ()&&!viewAs));document.body.classList.toggle('pl',_pl);document.body.classList.toggle('pl-home',_pl&&npTab==='accueil');
+  if(_pl&&npTab==='accueil'&&window.npBandeauRefresh)setTimeout(npBandeauRefresh,30);
   var shown=0;
   Array.prototype.forEach.call(document.querySelectorAll('#wrap [data-pane]'),function(el){
     var on=el.getAttribute('data-pane')===npTab;
