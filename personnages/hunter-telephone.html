@@ -392,6 +392,7 @@ body::before{content:'';position:fixed;inset:0;z-index:9999;pointer-events:none;
           <input class="hmj-inp" id="hmj-event" placeholder="Événement...">
           <button class="hmj-btn" onclick="pushEvent()">▶</button>
         </div>
+        <div class="hmj-row" style="margin-top:6px"><button class="hmj-btn" style="flex:1;border-color:rgba(255,32,64,.4);color:#ff4060" onclick="mjClearAll()">🧹 TOUT EFFACER (terminaux, cible, ICE, trace, fichiers)</button></div>
         <div class="hmj-lbl" style="margin-top:4px;">NIVEAU D'ICE DE LA CIBLE : <b id="hmj-ice-v">0</b>%</div>
         <div class="hmj-row"><input type="range" min="0" max="100" step="5" value="0" id="hmj-ice" style="flex:1" oninput="document.getElementById('hmj-ice-v').textContent=this.value" onchange="mjSetIce(this.value)"><button class="hmj-btn" onclick="netState.trace=0;netPush();" title="Remettre la trace de Moon à zéro">TRACE 0</button></div>
         <div class="hmj-lbl" style="margin-top:4px;">FICHIERS CACHÉS SUR LA CIBLE (Moon les trouve avec « ls », « cat », « crack »)</div>
@@ -644,6 +645,7 @@ function go(r){
       else if(d.type==='contact_msg'){addConvMsg(d);}
       else if(d.type==='hack_target'){hackTarget=d.name;iceLevel=d.ice||0;renderHackHeader();var hi=document.getElementById('hmj-ice');if(hi){hi.value=iceLevel;document.getElementById('hmj-ice-v').textContent=iceLevel;}}
       else if(d.type==='hack_event'){addTermLine(d.txt,d.ev);}
+      else if(d.type==='hack_clear'){clearTerm(!!d.full);}
       else if(d.type==='hack_cmd'){if(role==='mj')addTermLine('MOON › '+d.txt,'mjcmd');}
       else if(d.type==='hack_frag'){addFrag(d);}
       else if(d.type==='phone_status'){if(role!=='mj')setPhoneStatus(d.status,true);}
@@ -1034,6 +1036,12 @@ function netPaint(){
   var t=document.getElementById('net-trace'),tp=document.getElementById('net-trace-p');if(t)t.style.width=Math.min(100,netState.trace)+'%';if(tp)tp.textContent=Math.floor(Math.min(100,netState.trace))+'%';
   var L=document.getElementById('hmj-files');if(L)L.innerHTML=netState.files.length?netState.files.map(function(f,i){return '<div><span>'+(f.open?'🔓':'🔒')+' '+esc(f.n)+(f.pw?' <span style="opacity:.5">('+esc(f.pw)+')</span>':'')+'</span><button onclick="mjDelFile('+i+')">✕</button></div>';}).join(''):'<div style="opacity:.5">Aucun fichier.</div>';
 }
+function clearTerm(full){
+  document.getElementById('term-out').innerHTML='<span class="term-line sys">[ SPECTRE NETRUNNER INTERFACE v3.7 ]</span><span class="term-line sys">[ Connexion au Net... En attente de cible ]</span>';
+  if(full){hackTarget='AUCUNE CIBLE';iceLevel=0;var hi=document.getElementById('hmj-ice');if(hi){hi.value=0;document.getElementById('hmj-ice-v').textContent=0;}}
+  renderHackHeader();saveHack();
+}
+function mjClearAll(){if(!confirm('Tout effacer ? Terminal de Moon et le tien, cible, ICE, trace et fichiers cachés.'))return;netState={files:[],trace:0};netPush();clearTerm(true);pub({type:'hack_clear',full:true});}
 function mjSetIce(v){iceLevel=+v;renderHackHeader();pub({type:'hack_target',name:hackTarget,ice:iceLevel});}
 function mjAddFile(){var n=document.getElementById('hmj-fn').value.trim().replace(/\s+/g,'_'),b=document.getElementById('hmj-fb').value.trim(),pw=document.getElementById('hmj-fpw').value.trim();if(!n||!b)return;netState.files.push({n:n,body:b,pw:pw,open:false});['hmj-fn','hmj-fb','hmj-fpw'].forEach(function(i){document.getElementById(i).value='';});netPush();}
 function mjDelFile(i){netState.files.splice(i,1);netPush();}
@@ -1048,7 +1056,7 @@ var CMDS={
 var ALIAS={help:'aide','?':'aide',dir:'ls',open:'ouvrir',unlock:'ouvrir',read:'cat',lire:'cat',disconnect:'deco',exit:'deco',cls:'clear'};
 function pushTermCmd(){
   var inp=document.getElementById('term-inp'),raw=inp.value.trim();if(!raw)return;inp.value='';termHist.push(raw);termHi=termHist.length;
-  if(role==='mj'){pub({type:'hack_event',txt:raw,ev:'warn'});return;}
+  if(role==='mj'){var mc0=raw.toLowerCase();if(mc0==='clear'||mc0==='cls'){clearTerm(false);pub({type:'hack_clear',full:false});return;}if(mc0==='clear all'||mc0==='reset'){mjClearAll();return;}pub({type:'hack_event',txt:raw,ev:'warn'});return;}
   addTermLine('moon@noir:~$ '+raw,'sys');
   pub({type:'hack_cmd',txt:raw});
   var a=raw.split(/\s+/),c=(a[0]||'').toLowerCase();c=ALIAS[c]||c;var arg=a[1],arg2=a.slice(2).join(' ');
