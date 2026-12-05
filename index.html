@@ -238,6 +238,8 @@ body.has-tabs .wrap{padding-top:136px!important;}
 #mm .mm-b.lock{opacity:.4;pointer-events:none}
 #mm .mm-hint{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:3px;color:rgba(255,255,255,.35)}
 .mm-open{position:fixed;left:12px;top:12px;z-index:50;background:#151517;color:#fff;border:1px solid rgba(255,255,255,.3);padding:7px 11px;font:12px Anton,Impact,sans-serif;letter-spacing:2px;cursor:pointer}
+.nt-tog{position:fixed;right:12px;top:12px;z-index:8900;background:#151517;color:#fff;border:1px solid rgba(255,255,255,.3);padding:7px 11px;font:11px 'Share Tech Mono',monospace;letter-spacing:1px;cursor:pointer;border-radius:4px}
+.nt-tog b{color:var(--ntc,#888)}
 #boot{position:fixed;inset:0;z-index:9000;background:#020204;display:flex;align-items:center;justify-content:center;flex-direction:column;overflow:hidden;transition:opacity .5s ease,visibility .5s;}
 #boot.hide{opacity:0;visibility:hidden;pointer-events:none;}
 #boot::before{content:'';position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,transparent 0,transparent 2px,rgba(0,255,136,.02) 2px,rgba(0,255,136,.03) 3px);}
@@ -457,6 +459,20 @@ function mmAfterRender(){
   var _k='np_mm_'+role+'_'+getSessionCode();var _seen=false;try{_seen=sessionStorage.getItem(_k);}catch(e){}
   if(!mmShown&&!_seen){mmShown=true;try{sessionStorage.setItem(_k,'1');}catch(e){}showMainMenu(role);}
 }
+
+/* ═════ CHOIX : ouvrir les liens dans un nouvel onglet ou non (mémorisé sur l'appareil) ═════ */
+function ntOn(){try{return localStorage.getItem('np_newtab')==='1';}catch(e){return false;}}
+function ntPaint(){var b=document.getElementById('nt-tog');if(!b)return;var on=ntOn();b.innerHTML='⧉ NOUVEL ONGLET : <b>'+(on?'OUI':'NON')+'</b>';b.style.setProperty('--ntc',on?'#00ff88':'#ff6080');b.title='Choisir si les fichiers s\'ouvrent dans un nouvel onglet';}
+function ntToggle(){try{localStorage.setItem('np_newtab',ntOn()?'0':'1');}catch(e){}ntPaint();}
+function ntGo(href){if(ntOn())window.open(href,'_blank');else location.href=href;}
+document.addEventListener('click',function(e){
+  var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;
+  var h=a.getAttribute('href');if(!h||h.charAt(0)==='#'||/^javascript:/i.test(h))return;
+  if(e.ctrlKey||e.metaKey||e.shiftKey||e.button!==0)return;
+  if(ntOn()){e.preventDefault();window.open(a.href,'_blank');}
+},true);
+(function(){function add(){if(document.getElementById('nt-tog'))return;var b=document.createElement('button');b.id='nt-tog';b.className='nt-tog';b.onclick=ntToggle;document.body.appendChild(b);ntPaint();}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
 function renderPending(){
   var html='<div class="hero"><div class="hero-eyebrow">// EN ATTENTE //</div><div class="hero-title">NEO-PARIS 2077</div><div class="hero-sub">Compte en attente de validation par le MJ</div></div>';
   html+='<div class="authbox" style="text-align:center;"><div class="authbox-msg" style="color:#ffc83c;">Ton compte a bien été créé. Reviens dans quelques minutes, le temps que le MJ le valide.</div></div>';
@@ -1048,7 +1064,7 @@ function setTab(id){
   npTab=id;applyTab(true);
   if((!isMJ()||viewAs)&&arguments[1]!==false){
     var one=document.querySelectorAll('#wrap [data-pane="'+id+'"] a.personal-card[href]');
-    if(id!=='accueil'&&one.length===1){try{location.href=one[0].href;}catch(e){}}
+    if(id!=='accueil'&&one.length===1){try{ntGo(one[0].href);}catch(e){}}
   }
   window.scrollTo({top:0,behavior:'smooth'});
 }
