@@ -199,6 +199,14 @@ body::before{content:'';position:fixed;inset:0;z-index:9999;pointer-events:none;
 .hack-mj-section.show{display:flex;}
 .hmj-lbl{font-size:9px;letter-spacing:4px;color:rgba(0,204,255,.4);}
 .hmj-row{display:flex;gap:8px;}
+.net-trace{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:9px;letter-spacing:2px;color:#ff6080}
+.net-trace .bar{flex:1;height:5px;border-radius:3px;background:rgba(255,32,64,.12);overflow:hidden}.net-trace .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffaa00,#ff2040);transition:width .4s}
+.qchips{display:flex;gap:6px;overflow-x:auto;padding:6px 14px 0;flex-shrink:0}
+.qchips button{flex:none;border:1px solid rgba(0,204,255,.3);background:rgba(0,204,255,.06);color:rgba(0,204,255,.85);border-radius:12px;padding:4px 10px;font-family:'Share Tech Mono',monospace;font-size:11px;cursor:pointer}
+.term-line.file{color:#ffe94a}.term-line.mjcmd{color:#bb88ff}
+.net-files{max-height:120px;overflow:auto;margin-top:6px;font-size:11px}
+.net-files div{display:flex;justify-content:space-between;gap:6px;padding:3px 0;border-bottom:1px solid rgba(0,204,255,.08);color:rgba(0,204,255,.8)}
+.net-files button{background:transparent;border:0;color:#ff4060;cursor:pointer}
 .hmj-inp{flex:1;background:rgba(0,204,255,.05);border:1px solid rgba(0,204,255,.15);border-radius:6px;padding:8px 10px;font-family:'Share Tech Mono',monospace;font-size:12px;color:rgba(0,204,255,.85);outline:none;}
 .hmj-btn{padding:8px 12px;border:1px solid rgba(0,204,255,.3);border-radius:6px;background:transparent;color:#00ccff;font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2px;cursor:pointer;white-space:nowrap;transition:all .2s;}
 .hmj-btn:hover{background:rgba(0,204,255,.08);}
@@ -363,6 +371,7 @@ body::before{content:'';position:fixed;inset:0;z-index:9999;pointer-events:none;
             <div class="hack-ice-lbl">RÉSISTANCE ICE</div>
             <div class="hack-ice-bar"><div class="hack-ice-fill" id="ice-fill" style="width:0%;background:#00ff88;"></div></div>
           </div>
+          <div class="net-trace"><span>TRACE</span><div class="bar"><i id="net-trace"></i></div><span id="net-trace-p">0%</span></div>
         </div>
         <div class="term-output" id="term-out"><span class="term-line sys">[ SPECTRE NETRUNNER INTERFACE v3.7 ]</span><span class="term-line sys">[ Connexion au Net... En attente de cible ]</span></div>
       </div>
@@ -383,6 +392,12 @@ body::before{content:'';position:fixed;inset:0;z-index:9999;pointer-events:none;
           <input class="hmj-inp" id="hmj-event" placeholder="Événement...">
           <button class="hmj-btn" onclick="pushEvent()">▶</button>
         </div>
+        <div class="hmj-lbl" style="margin-top:4px;">NIVEAU D'ICE DE LA CIBLE : <b id="hmj-ice-v">0</b>%</div>
+        <div class="hmj-row"><input type="range" min="0" max="100" step="5" value="0" id="hmj-ice" style="flex:1" oninput="document.getElementById('hmj-ice-v').textContent=this.value" onchange="mjSetIce(this.value)"><button class="hmj-btn" onclick="netState.trace=0;netPush();" title="Remettre la trace de Moon à zéro">TRACE 0</button></div>
+        <div class="hmj-lbl" style="margin-top:4px;">FICHIERS CACHÉS SUR LA CIBLE (Moon les trouve avec « ls », « cat », « crack »)</div>
+        <div class="hmj-row"><input class="hmj-inp" id="hmj-fn" placeholder="nom_du_fichier.dat" style="max-width:40%"><input class="hmj-inp" id="hmj-fpw" placeholder="mot de passe (option)" style="max-width:30%"></div>
+        <div class="hmj-row"><input class="hmj-inp" id="hmj-fb" placeholder="Contenu révélé quand il est ouvert..."><button class="hmj-btn" onclick="mjAddFile()">＋</button></div>
+        <div class="net-files" id="hmj-files"></div>
         <div class="hmj-lbl" style="margin-top:4px;">FRAGMENT DATAPAD</div>
         <div class="hmj-row">
           <input class="hmj-inp" id="hmj-frag-title" placeholder="Titre...">
@@ -405,7 +420,8 @@ body::before{content:'';position:fixed;inset:0;z-index:9999;pointer-events:none;
           <button class="hmj-btn" onclick="mjSendErr()" style="border-color:rgba(255,32,64,.3);color:#ff4060;">▶ ENVOYER</button>
         </div>
       </div>
-      <div class="hack-inp-area"><span class="term-prompt">›</span><input class="term-inp" id="term-inp" placeholder="root@spectre:~$" onkeydown="if(event.key==='Enter'){pushTermCmd();}" spellcheck="false"></div>
+      <div class="qchips" id="qchips"></div>
+      <div class="hack-inp-area"><span class="term-prompt">›</span><input class="term-inp" id="term-inp" placeholder="tape « aide »" onkeydown="termKey(event)" spellcheck="false" autocomplete="off" autocapitalize="off"></div>
     </div>
     <!-- INVENTAIRE tab (shared system) -->
     <div class="tab-screen" id="tab-inv">
@@ -575,7 +591,7 @@ function go(r){
   mc.on('connect',function(){
     mc.subscribe(topic,function(err){
       if(err){document.getElementById('lerr').textContent='Erreur';return;}
-      mc.subscribe(invTopic,function(){});
+      mc.subscribe(invTopic,function(){});mc.subscribe(netTopic(),function(){});
       PEER_TOPIC_MAP={};
       PLAYER_CONTACTS.forEach(function(pc){PEER_TOPIC_MAP[peerTopic(pc.peer)]=pc.peer;});
       mc.subscribe(Object.keys(PEER_TOPIC_MAP),function(){});
@@ -609,6 +625,7 @@ function go(r){
     try{
       var d=JSON.parse(p.toString());
       if(PEER_TOPIC_MAP[t]&&role==='hunter'){handlePeerMsg(PEER_TOPIC_MAP[t],d);return;}
+      if(t===netTopic()){if(d.type==='net'&&d.st){netState=d.st;if(!netState.files)netState.files=[];netPaint();}return;}
       if(t===invTopic){
         if(d.type==='requestState'&&role==='mj'){pub({type:'inventory',placed:invPlaced,gridW:invW,gridH:invH,cells:Array.from(invActiveCells),displayMode:invDisplayMode},invTopic);return;}
         if(d.type==='inventory'){if(d.placed)invPlaced=d.placed;if(d.gridW)invW=d.gridW;if(d.gridH)invH=d.gridH;if(d.cells)invActiveCells=new Set(d.cells);if(d.displayMode)invDisplayMode=d.displayMode;renderInv();renderInvLib();}
@@ -626,8 +643,9 @@ function go(r){
       if(d.type==='requestState'&&role==='mj'){pub({type:'phone_status',status:phoneStatus});pub({type:'tabVis',hidden:Array.from(hiddenTabs)});return;}
       if(d.type==='contacts'){contacts=d.contacts;ensureBuiltinContacts();try{localStorage.setItem('phone_c_'+sCode,JSON.stringify(contacts));}catch(e){}renderCntList();}
       else if(d.type==='contact_msg'){addConvMsg(d);}
-      else if(d.type==='hack_target'){hackTarget=d.name;iceLevel=d.ice||0;renderHackHeader();}
+      else if(d.type==='hack_target'){hackTarget=d.name;iceLevel=d.ice||0;renderHackHeader();var hi=document.getElementById('hmj-ice');if(hi){hi.value=iceLevel;document.getElementById('hmj-ice-v').textContent=iceLevel;}}
       else if(d.type==='hack_event'){addTermLine(d.txt,d.ev);}
+      else if(d.type==='hack_cmd'){if(role==='mj')addTermLine('MOON › '+d.txt,'mjcmd');}
       else if(d.type==='hack_frag'){addFrag(d);}
       else if(d.type==='phone_status'){if(role!=='mj')setPhoneStatus(d.status,true);}
       else if(d.type==='tabVis'){hiddenTabs=new Set(d.hidden||[]);applyTabVisibility();}
@@ -1009,7 +1027,65 @@ function addFrag(d){var out=document.getElementById('term-out');var div=document
 function setTarget(){var n=document.getElementById('hmj-target').value.trim();if(!n)return;hackTarget=n;renderHackHeader();pub({type:'hack_target',name:n,ice:iceLevel});}
 function pushEvent(){var txt=document.getElementById('hmj-event').value.trim(),ev=document.getElementById('hmj-type').value;if(!txt)return;document.getElementById('hmj-event').value='';pub({type:'hack_event',txt:txt,ev:ev});}
 function pushFrag(){var t=document.getElementById('hmj-frag-title').value.trim(),b=document.getElementById('hmj-frag-body').value.trim();if(!t||!b)return;document.getElementById('hmj-frag-title').value='';document.getElementById('hmj-frag-body').value='';pub({type:'hack_frag',title:t,body:b});}
-function pushTermCmd(){var inp=document.getElementById('term-inp'),cmd=inp.value.trim();if(!cmd)return;inp.value='';addTermLine('hunter@spectre:~$ '+cmd,'sys');}
+/* ═════ RÉSEAU NOIR v2 : vrai terminal (commandes, fichiers cachés, crack, trace) ═════ */
+var netState={files:[],trace:0};var termHist=[],termHi=-1;
+function netTopic(){return topic+'_net';}
+function netPush(){pubRetain({type:'net',st:netState},netTopic());netPaint();}
+function netPaint(){
+  var t=document.getElementById('net-trace'),tp=document.getElementById('net-trace-p');if(t)t.style.width=Math.min(100,netState.trace)+'%';if(tp)tp.textContent=Math.floor(Math.min(100,netState.trace))+'%';
+  var L=document.getElementById('hmj-files');if(L)L.innerHTML=netState.files.length?netState.files.map(function(f,i){return '<div><span>'+(f.open?'🔓':'🔒')+' '+esc(f.n)+(f.pw?' <span style="opacity:.5">('+esc(f.pw)+')</span>':'')+'</span><button onclick="mjDelFile('+i+')">✕</button></div>';}).join(''):'<div style="opacity:.5">Aucun fichier.</div>';
+}
+function mjSetIce(v){iceLevel=+v;renderHackHeader();pub({type:'hack_target',name:hackTarget,ice:iceLevel});}
+function mjAddFile(){var n=document.getElementById('hmj-fn').value.trim().replace(/\s+/g,'_'),b=document.getElementById('hmj-fb').value.trim(),pw=document.getElementById('hmj-fpw').value.trim();if(!n||!b)return;netState.files.push({n:n,body:b,pw:pw,open:false});['hmj-fn','hmj-fb','hmj-fpw'].forEach(function(i){document.getElementById(i).value='';});netPush();}
+function mjDelFile(i){netState.files.splice(i,1);netPush();}
+function tOut(t,c){addTermLine(t,c);}
+function addTrace(n){if(role==='mj')return;var was=netState.trace;netState.trace=Math.min(100,netState.trace+n*(0.6+iceLevel/100));netPush();
+  if(netState.trace>=100&&was<100){tOut('!! TRACE COMPLÈTE — TA POSITION A ÉTÉ TRANSMISE !!','danger');try{startHackEffects();setTimeout(stopHackEffects,4000);}catch(e){}pub({type:'hack_cmd',txt:'⚠ MOON A ÉTÉ TRACÉ(E) sur '+hackTarget});if(window.NPTools)NPTools.event('a été tracé(e) sur le réseau noir ('+hackTarget+')');}
+  else if(netState.trace>=70&&was<70)tOut('Attention : trace à '+Math.floor(netState.trace)+'%. Déconnecte-toi bientôt (« deco »).','warn');}
+function findFile(n){n=(n||'').toLowerCase();return netState.files.filter(function(f){return f.n.toLowerCase()===n||f.n.toLowerCase().indexOf(n)===0;})[0];}
+var CMDS={
+ aide:'liste des commandes',scan:'analyse la cible',ls:'liste les fichiers',cat:'cat <fichier> — lire',crack:'crack <fichier> — forcer le chiffrement',ouvrir:'ouvrir <fichier> <mot de passe>',
+ trace:'niveau de trace',ping:'ping <cible>',whois:'whois <nom> — demande au MJ',breach:'lance le protocole d\'intrusion',deco:'se déconnecter (remet la trace à 0)',clear:'efface l\'écran'};
+var ALIAS={help:'aide','?':'aide',dir:'ls',open:'ouvrir',unlock:'ouvrir',read:'cat',lire:'cat',disconnect:'deco',exit:'deco',cls:'clear'};
+function pushTermCmd(){
+  var inp=document.getElementById('term-inp'),raw=inp.value.trim();if(!raw)return;inp.value='';termHist.push(raw);termHi=termHist.length;
+  if(role==='mj'){pub({type:'hack_event',txt:raw,ev:'warn'});return;}
+  addTermLine('moon@noir:~$ '+raw,'sys');
+  pub({type:'hack_cmd',txt:raw});
+  var a=raw.split(/\s+/),c=(a[0]||'').toLowerCase();c=ALIAS[c]||c;var arg=a[1],arg2=a.slice(2).join(' ');
+  var none=hackTarget==='AUCUNE CIBLE';
+  if(c==='aide'){Object.keys(CMDS).forEach(function(k){tOut('  '+k.padEnd(7,' ')+' — '+CMDS[k]);});return;}
+  if(c==='clear'){document.getElementById('term-out').innerHTML='';saveHack();return;}
+  if(c==='trace'){tOut('Trace : '+Math.floor(netState.trace)+'% · ICE de la cible : '+iceLevel+'%',netState.trace>=70?'danger':'sys');return;}
+  if(c==='deco'){netState.trace=0;netPush();tOut('Déconnexion propre. Trace effacée.','success');return;}
+  if(c==='breach'){tOut('Ouverture du protocole d\'intrusion…','warn');setTimeout(function(){location.href='moon-piratage.html'+location.search;},600);return;}
+  if(c==='ping'){tOut('PING '+(arg||hackTarget)+' … '+(none&&!arg?'aucune réponse':(8+Math.floor(Math.random()*60))+' ms'),'sys');addTrace(2);return;}
+  if(c==='whois'){if(!arg){tOut('Usage : whois <nom>','warn');return;}tOut('Requête envoyée sur le réseau noir… (réponse du MJ)','sys');pub({type:'hack_cmd',txt:'❓ WHOIS '+a.slice(1).join(' ')});addTrace(4);return;}
+  if(none){tOut('Aucune cible verrouillée. Attends que le MJ ouvre une connexion.','warn');return;}
+  if(netState.trace>=100){tOut('Connexion compromise. Tape « deco » pour couper.','danger');return;}
+  if(c==='scan'){addTrace(6);tOut('Scan de '+hackTarget+'…','sys');setTimeout(function(){tOut('ICE : '+(iceLevel>66?'NOIRE':iceLevel>33?'ACTIVE':'FAIBLE')+' ('+iceLevel+'%) · ports ouverts : '+(1+Math.floor(Math.random()*4))+' · fichiers détectés : '+netState.files.length,iceLevel>66?'danger':'success');},700);return;}
+  if(c==='ls'){addTrace(3);if(!netState.files.length){tOut('Répertoire vide.','sys');return;}netState.files.forEach(function(f){tOut((f.open||!f.pw?'  📄 ':'  🔒 ')+f.n,'file');});return;}
+  if(c==='cat'){var f=findFile(arg);if(!f){tOut('Fichier introuvable : '+(arg||''),'warn');return;}addTrace(3);
+    if(f.pw&&!f.open){tOut(f.n+' est chiffré. Essaie « crack '+f.n+' » ou « ouvrir '+f.n+' <mot de passe> ».','warn');return;}
+    f.open=true;netPush();addFrag({title:f.n,body:f.body});pub({type:'hack_cmd',txt:'📄 a lu '+f.n});return;}
+  if(c==='ouvrir'){var g=findFile(arg);if(!g){tOut('Fichier introuvable.','warn');return;}if(!g.pw||g.open){tOut(g.n+' n\'est pas verrouillé.','sys');return;}
+    if((arg2||'').toLowerCase()===g.pw.toLowerCase()){g.open=true;netPush();tOut('Mot de passe accepté. Tape « cat '+g.n+' ».','success');}else{addTrace(12);tOut('Mot de passe refusé. L\'ICE a noté la tentative.','danger');}return;}
+  if(c==='crack'){var h=findFile(arg);if(!h){tOut('Fichier introuvable.','warn');return;}if(!h.pw||h.open){tOut(h.n+' n\'est pas verrouillé.','sys');return;}
+    tOut('Attaque par force brute sur '+h.n+'…','warn');addTrace(10);var k=0,iv=setInterval(function(){k++;tOut('  ['+'█'.repeat(k)+'░'.repeat(5-k)+'] '+Math.random().toString(16).slice(2,10).toUpperCase(),'sys');
+      if(k>=5){clearInterval(iv);var ok=Math.random()*100>iceLevel*0.7;if(ok){h.open=true;netPush();tOut('Chiffrement cassé ! Tape « cat '+h.n+' ».','success');pub({type:'hack_cmd',txt:'🔓 a cracké '+h.n});}
+        else{addTrace(18);var pw=h.pw,hint=pw.charAt(0)+pw.slice(1).replace(/./g,'•');tOut('Échec. Fragment récupéré : '+hint+' ('+pw.length+' caractères)','danger');}}},450);return;}
+  tOut('Commande inconnue : '+c+'. Tape « aide ».','warn');
+}
+function termKey(e){
+  var inp=e.target;
+  if(e.key==='Enter'){pushTermCmd();return;}
+  if(e.key==='ArrowUp'){if(termHi>0){termHi--;inp.value=termHist[termHi];}e.preventDefault();return;}
+  if(e.key==='ArrowDown'){if(termHi<termHist.length-1){termHi++;inp.value=termHist[termHi];}else{termHi=termHist.length;inp.value='';}e.preventDefault();return;}
+  if(e.key==='Tab'){e.preventDefault();var p=inp.value.split(' ');if(p.length===1){var m=Object.keys(CMDS).filter(function(k){return k.indexOf(p[0].toLowerCase())===0;});if(m.length===1)inp.value=m[0]+' ';else if(m.length)tOut(m.join('  '),'sys');}
+    else{var f=netState.files.filter(function(x){return x.n.toLowerCase().indexOf(p[1].toLowerCase())===0;});if(f.length===1){p[1]=f[0].n;inp.value=p.join(' ')+' ';}}}
+}
+function chips(){var q=document.getElementById('qchips');if(!q)return;q.innerHTML=['aide','scan','ls','crack ','cat ','trace','deco','breach'].map(function(c){return '<button onclick="var i=document.getElementById(\'term-inp\');i.value=\''+c+'\';'+(c.slice(-1)===' '?'i.focus()':'pushTermCmd()')+'">'+c.trim()+'</button>';}).join('');}
+chips();
 
 /* ═════ INVENTAIRE (shared system) ═════ */
 var invW=10,invH=10,invPlaced=[];
