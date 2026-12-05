@@ -3,15 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta http-equiv="Pragma" content="no-cache">
-<meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>FINANCES — NEO-PARIS 2077</title>
-<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<title>CRED//NOIR — Banque de Neo-Paris</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/mqtt/dist/mqtt.min.js"></script>
 <style>
-*{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-user-select:none;}
-html,body{background:#07070d;color:#c8c8dc;font-family:'Share Tech Mono',monospace;min-height:100vh;}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{background:#07070d;color:#d8d8e6;font-family:'Rajdhani',sans-serif;min-height:100vh;}
 #login{position:fixed;inset:0;z-index:100;background:#07070d;display:flex;align-items:center;justify-content:center;padding:20px;}
 .lw{width:460px;max-width:100%;display:flex;flex-direction:column;gap:12px;padding:30px 26px;border:1px solid rgba(255,200,60,.25);border-radius:6px;background:rgba(20,15,5,.6);}
 .ltitle{font-family:'Orbitron',monospace;font-size:18px;font-weight:900;letter-spacing:3px;color:#ffc83c;text-align:center;}
@@ -31,42 +29,86 @@ html,body{background:#07070d;color:#c8c8dc;font-family:'Share Tech Mono',monospa
 .rolecol-tamuro{border-color:#ff2040;color:#ff2040;}
 .rolecol-mj{border-color:#e8e8f0;color:#e8e8f0;}
 
-#app{display:none;min-height:100vh;flex-direction:column;}
-.topbar{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;background:rgba(15,12,5,.9);border-bottom:1px solid rgba(255,200,60,.15);}
-.brand{font-family:'Orbitron',monospace;font-size:13px;font-weight:900;letter-spacing:3px;color:#ffc83c;}
-.cdot{width:7px;height:7px;border-radius:50%;background:#00ff88;}
-.cdot.err{background:#ff2040;}
-.content{flex:1;padding:24px 18px 60px;max-width:600px;margin:0 auto;width:100%;}
 
-.char-card{border:1px solid var(--c,rgba(255,255,255,.15));border-left:3px solid var(--c);border-radius:8px;padding:18px 20px;margin-bottom:14px;background:rgba(255,255,255,.02);}
-.char-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;}
-.char-name{font-family:'Orbitron',monospace;font-size:14px;font-weight:700;color:var(--c);letter-spacing:1px;}
-.char-bals{display:flex;gap:14px;}
-.char-bal-item{text-align:right;}
-.char-bal-lbl{font-size:8px;letter-spacing:2px;color:rgba(255,255,255,.35);}
-.char-bal{font-family:'Orbitron',monospace;font-size:18px;font-weight:900;}
-.char-bal.money{color:#00ff88;}
-.char-bal.debt{color:#ff2040;}
-.char-hist{max-height:150px;overflow-y:auto;margin-bottom:10px;}
-.hist-row{display:flex;justify-content:space-between;font-size:11px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06);color:rgba(255,255,255,.5);}
-.hist-row b{color:rgba(255,255,255,.75);}
-.hist-row .tag{font-size:8px;letter-spacing:1px;padding:1px 5px;border-radius:3px;margin-right:6px;}
-.hist-row .tag.money{background:rgba(0,255,136,.15);color:#00ff88;}
-.hist-row .tag.debt{background:rgba(255,32,64,.15);color:#ff2040;}
-.char-add{display:flex;gap:6px;margin-top:6px;}
-.char-add input{flex:1;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.15);border-radius:4px;padding:7px 10px;color:#fff;font-family:'Share Tech Mono',monospace;font-size:11px;}
-.char-add input.amt{max-width:80px;}
-.char-add button{padding:0 12px;border-radius:4px;border:1px solid;background:transparent;font-family:'Orbitron',monospace;font-size:10px;cursor:pointer;}
-.char-add-lbl{font-size:9px;letter-spacing:2px;color:rgba(255,255,255,.3);margin-top:10px;}
-.hist-empty{font-size:11px;color:rgba(255,255,255,.25);text-align:center;padding:10px 0;}
+#app{display:none;min-height:100vh;flex-direction:column;}
+.top{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-bottom:1px solid rgba(255,255,255,.08);background:rgba(10,10,16,.92);position:sticky;top:0;z-index:5;backdrop-filter:blur(8px)}
+.brand{font-family:'Orbitron',monospace;font-weight:900;font-size:14px;letter-spacing:3px;color:#fff}.brand i{font-style:normal;color:var(--c)}
+.conn{display:flex;align-items:center;gap:7px;font:10px 'Share Tech Mono',monospace;letter-spacing:2px;color:rgba(255,255,255,.5)}
+.cdot{width:7px;height:7px;border-radius:50%;background:#00ff88}.cdot.err{background:#ff2040}
+.content{flex:1;width:100%;max-width:520px;margin:0 auto;padding:18px 16px 70px}
+.acc-tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px;padding-bottom:4px}
+.acc-tabs button{flex:none;border:1px solid rgba(255,255,255,.15);background:transparent;color:rgba(255,255,255,.6);padding:7px 12px;border-radius:20px;font:700 12px 'Rajdhani';letter-spacing:2px;cursor:pointer}
+.acc-tabs button.on{background:var(--tc);border-color:var(--tc);color:#111}
+/* carte bancaire */
+.card{position:relative;border-radius:18px;padding:20px 22px;overflow:hidden;color:#fff;min-height:190px;
+ background:radial-gradient(circle at 85% 15%,rgba(255,255,255,.25),transparent 40%),linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 35%,#0a0a12));box-shadow:0 18px 40px rgba(0,0,0,.5)}
+.card::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(255,255,255,.05) 0 2px,transparent 2px 9px);pointer-events:none}
+.card .bk{font-family:'Orbitron';font-weight:900;font-size:13px;letter-spacing:3px;opacity:.9}
+.card .chip{width:40px;height:30px;border-radius:6px;background:linear-gradient(135deg,#f2d27a,#a8832a);margin:16px 0 10px;position:relative}
+.card .chip::before{content:'';position:absolute;inset:6px 10px;border:1px solid rgba(0,0,0,.35);border-radius:3px}
+.card .lbl{font:10px 'Share Tech Mono';letter-spacing:3px;opacity:.75}
+.card .bal{font-family:'Orbitron';font-weight:900;font-size:34px;letter-spacing:1px;line-height:1.1}
+.card .bal small{font-size:16px;opacity:.8}
+.card .num{position:absolute;right:22px;bottom:18px;font:13px 'Share Tech Mono';letter-spacing:3px;opacity:.85;text-align:right}
+.card .who{position:absolute;right:22px;top:18px;font:700 15px 'Rajdhani';letter-spacing:3px}
+/* résumé entrées / sorties */
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.sum>div{background:#111119;border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:12px 14px}
+.sum .k{font:10px 'Share Tech Mono';letter-spacing:2px;color:rgba(255,255,255,.45)}
+.sum .v{font-family:'Orbitron';font-weight:700;font-size:18px;margin-top:4px}
+.in{color:#00e58a}.out{color:#ff4d6a}
+.spark{background:#111119;border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:10px 12px 6px;margin-bottom:14px}
+.spark .k{font:10px 'Share Tech Mono';letter-spacing:2px;color:rgba(255,255,255,.45)}
+/* crédit */
+.debt{background:#16101a;border:1px solid rgba(255,77,106,.25);border-radius:14px;padding:14px;margin-bottom:14px}
+.debt .row{display:flex;justify-content:space-between;align-items:baseline}
+.debt .t{font:700 13px 'Rajdhani';letter-spacing:2px;color:#ff8aa0}
+.debt .v{font-family:'Orbitron';font-weight:900;font-size:20px;color:#ff4d6a}
+.bar{height:6px;border-radius:3px;background:rgba(255,255,255,.08);margin:10px 0 4px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#ff4d6a,#ffb347)}
+.debt small{font:10px 'Share Tech Mono';color:rgba(255,255,255,.4);letter-spacing:1px}
+/* actions */
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+.acts button{background:#111119;border:1px solid rgba(255,255,255,.09);border-radius:14px;color:#fff;padding:11px 4px;cursor:pointer;font:700 12px 'Rajdhani';letter-spacing:1px}
+.acts button b{display:block;font-size:20px;margin-bottom:3px}
+.acts button:hover{border-color:var(--c)}
+.sheet{display:none;background:#111119;border:1px solid var(--c);border-radius:14px;padding:14px;margin-bottom:16px}
+.sheet.on{display:block}
+.sheet h4{font:700 14px 'Rajdhani';letter-spacing:2px;margin-bottom:8px}
+.sheet input,.sheet select{width:100%;background:#0a0a10;border:1px solid rgba(255,255,255,.15);border-radius:10px;color:#fff;padding:10px 12px;font:15px 'Rajdhani';margin-bottom:8px}
+.sheet .go{width:100%;background:var(--c);border:0;border-radius:10px;padding:11px;font:700 14px 'Rajdhani';letter-spacing:2px;color:#111;cursor:pointer}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:8px}
+.seg button{border:1px solid rgba(255,255,255,.15);background:transparent;color:rgba(255,255,255,.7);border-radius:9px;padding:8px 2px;font:700 11px 'Rajdhani';cursor:pointer}
+.seg button.on{background:#fff;color:#111}
+.err{color:#ff4d6a;font-size:12px;min-height:14px}
+/* opérations */
+.filt{display:flex;gap:6px;margin-bottom:8px}
+.filt button{border:0;background:#111119;color:rgba(255,255,255,.55);border-radius:16px;padding:6px 12px;font:700 12px 'Rajdhani';cursor:pointer}
+.filt button.on{background:#fff;color:#111}
+.ops h3{font:700 16px 'Rajdhani';letter-spacing:2px;margin:6px 0 8px}
+.day{font:10px 'Share Tech Mono';letter-spacing:2px;color:rgba(255,255,255,.35);margin:12px 0 4px}
+.op{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid rgba(255,255,255,.05)}
+.op .ic{width:38px;height:38px;flex:none;border-radius:12px;display:grid;place-items:center;font-size:18px;background:rgba(255,255,255,.06)}
+.op .tx{flex:1;min-width:0}.op .tx b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.op .tx small{font:10px 'Share Tech Mono';color:rgba(255,255,255,.4);letter-spacing:1px}
+.op .am{font-family:'Orbitron';font-weight:700;font-size:14px;white-space:nowrap}
+.op .del{border:0;background:transparent;color:rgba(255,255,255,.3);cursor:pointer;font-size:14px;padding:4px}
+.op .del:hover{color:#ff4d6a}
+.empty{text-align:center;color:rgba(255,255,255,.3);padding:20px 0}
+.mjall{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:14px}
+.mjall div{border:1px solid rgba(255,255,255,.08);border-left:3px solid var(--tc);border-radius:10px;padding:8px 10px;cursor:pointer;background:#0e0e15}
+.mjall div b{font:700 13px 'Rajdhani';letter-spacing:2px;color:var(--tc)}
+.mjall div span{display:block;font-family:'Orbitron';font-size:14px}
+.mjall div em{font-style:normal;font:10px 'Share Tech Mono';color:#ff4d6a}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);background:#fff;color:#111;border-radius:14px;padding:12px 18px;font:700 14px 'Rajdhani';letter-spacing:1px;transition:.3s;z-index:20;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.toast.on{transform:translateX(-50%)}
 </style>
 <link rel="stylesheet" href="../assets/fx.css"><script defer src="../assets/fx.js"></script>
 </head>
 <body>
 <div id="login">
   <div class="lw">
-    <div class="ltitle">💰 FINANCES & DETTES</div>
-    <div class="lsub">// NEO-PARIS 2077 //</div>
+    <div class="ltitle">🏦 CRED//NOIR</div>
+    <div class="lsub">// BANQUE DE NEO-PARIS //</div>
     <div class="llabel">CODE DE SESSION</div>
     <input id="lcode" type="text" placeholder="Ex : neo_paris_2077" autocomplete="off">
     <div class="llabel">RÔLE</div>
@@ -85,23 +127,19 @@ html,body{background:#07070d;color:#c8c8dc;font-family:'Share Tech Mono',monospa
   </div>
 </div>
 <div id="app">
-  <div class="topbar">
-    <div class="brand">💰 FINANCES & DETTES</div>
-    <div style="display:flex;align-items:center;gap:8px;font-size:10px;letter-spacing:2px;"><span id="conn-lbl">CONNEXION...</span><div class="cdot" id="conn-dot"></div></div>
-  </div>
+  <div class="top"><div class="brand">🏦 CRED<i>//</i>NOIR</div><div class="conn"><span id="conn-lbl">CONNEXION…</span><div class="cdot" id="conn-dot"></div></div></div>
   <div class="content" id="content"></div>
 </div>
+<div class="toast" id="toast"></div>
 <script>
 var BROKER='wss://broker.emqx.io:8084/mqtt';
 var role=null,sCode=null,mc=null,topic='';
 var ROLE_LABELS={tamuro:'TAMURO',kiki:'KIKI',fury:'FURY',hunter:'MOON',keiyo:'KEIYO'};
-var ROLE_COLORS={tamuro:'#ff2040',kiki:'#ffaa00',fury:'#00ff88',hunter:'#00ccff',keiyo:'#ff33cc'};
-var LAYER_ORDER=['tamuro','kiki','fury','hunter','keiyo'];
-var state={
-  money:{tamuro:0,kiki:0,fury:0,hunter:0,keiyo:0},
-  debt:{tamuro:0,kiki:0,fury:800,hunter:0,keiyo:0},
-  history:{tamuro:[],kiki:[],fury:[{note:'Dette CléoGel initiale',amt:800,kind:'debt'}],hunter:[],keiyo:[]}
-};
+var ROLE_COLORS={tamuro:'#d8263a',kiki:'#e39a1c',fury:'#1fae6a',hunter:'#1d86b0',keiyo:'#b0279a'};
+var ORDER=['tamuro','kiki','keiyo','fury','hunter'];
+var CATS={contrat:['💼','Contrat'],vente:['🏷','Vente'],achat:['🛒','Achat'],equip:['🔫','Équipement'],soins:['💊','Soins / implants'],infos:['🕵','Informations'],pot:['🍸','Pot-de-vin'],loyer:['🏠','Loyer / vie'],vir:['🔁','Virement'],dette:['🏛','Crédit'],autre:['💳','Autre']};
+var state={money:{tamuro:0,kiki:0,fury:0,hunter:0,keiyo:0},debt:{tamuro:0,kiki:0,fury:800,hunter:0,keiyo:0},history:{tamuro:[],kiki:[],fury:[{note:'Dette CléoGel initiale',amt:800,kind:'debt'}],hunter:[],keiyo:[]}};
+var view=null,filt='all',sheet=null,mjType='in';
 
 var selectedRole=null;
 function selRole(r){selectedRole=r;document.querySelectorAll('.lbtn[data-r]').forEach(function(b){b.classList.toggle('on',b.dataset.r===r);});}
@@ -109,71 +147,126 @@ function go(){
   var code=document.getElementById('lcode').value.trim().toLowerCase().replace(/\s+/g,'_');
   if(!code||code.length<3){document.getElementById('lerr').textContent='Code trop court';return;}
   if(!selectedRole){document.getElementById('lerr').textContent='Choisis un rôle';return;}
-  role=selectedRole;sCode=code;topic='spectre_finances_v1_'+code;
-  document.getElementById('login').style.display='none';
-  document.getElementById('app').style.display='flex';
-  render();
-  connectMQTT();
+  role=selectedRole;sCode=code;topic='spectre_finances_v1_'+code;view=role==='mj'?'tamuro':role;
+  document.getElementById('login').style.display='none';document.getElementById('app').style.display='flex';
+  render();connectMQTT();
 }
 function connectMQTT(){
+  var L=document.getElementById('conn-lbl'),D=document.getElementById('conn-dot');
   try{
-    mc=mqtt.connect(BROKER,{clientId:'fn'+Date.now(),clean:true,connectTimeout:8000,reconnectPeriod:5000});
-    mc.on('connect',function(){mc.subscribe(topic);document.getElementById('conn-lbl').textContent='EN LIGNE';document.getElementById('conn-dot').className='cdot';});
-    mc.on('message',function(t,p){try{var d=JSON.parse(p.toString());if(d.type==='state'){state=d.state;render();}}catch(e){}});
-    mc.on('error',function(){document.getElementById('conn-lbl').textContent='HORS LIGNE';document.getElementById('conn-dot').className='cdot err';});
-  }catch(e){document.getElementById('conn-lbl').textContent='HORS LIGNE';document.getElementById('conn-dot').className='cdot err';}
+    mc=mqtt.connect(BROKER,{clientId:'fn'+Date.now()+Math.random().toString(36).slice(2,5),clean:true,connectTimeout:8000,reconnectPeriod:4000});
+    mc.on('connect',function(){mc.subscribe(topic);L.textContent='EN LIGNE';D.className='cdot';});
+    mc.on('message',function(t,p){try{var d=JSON.parse(p.toString());if(d.type==='state'){var old=state;state=d.state;norm();notify(old);render();}}catch(e){}});
+    mc.on('offline',function(){L.textContent='HORS LIGNE';D.className='cdot err';});
+  }catch(e){L.textContent='HORS LIGNE';D.className='cdot err';}
 }
-function pushState(){if(mc&&mc.connected)mc.publish(topic,JSON.stringify({type:'state',state:state}),{retain:true});}
+function norm(){['money','debt','history'].forEach(function(k){if(!state[k])state[k]={};});ORDER.forEach(function(r){if(!state.history[r])state.history[r]=[];state.history[r].forEach(function(h,i){if(!h.id)h.id='o'+i;});});}
+function pushState(){if(mc&&mc.connected)mc.publish(topic,JSON.stringify({type:'state',state:state}),{retain:true,qos:1});}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function eb(n){return (n<0?'−':'')+Math.abs(Math.round(n)).toLocaleString('fr-FR')+' eb';}
+/* effet d'une opération : m = argent, d = dette */
+function eff(h){var a=h.amt||0;switch(h.kind){case 'debt':return {m:0,d:a};case 'loan':return {m:a,d:a};case 'repay':return {m:-a,d:-a};default:return {m:a,d:0};}}
+function toast(t){var e=document.getElementById('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove('on');},2600);}
+function notify(old){
+  if(role==='mj'||!old||!old.history)return;var a=(old.history[role]||[]).length,b=(state.history[role]||[]).length;
+  if(b>a){var h=state.history[role][b-1],e=eff(h);toast((e.m>=0?'💸 Reçu ':'💳 Débit ')+eb(Math.abs(e.m||h.amt))+' — '+h.note);try{navigator.vibrate&&navigator.vibrate(80);}catch(x){}}
+}
+function addOp(r,o){
+  o.id='t'+Date.now()+Math.random().toString(36).slice(2,5);o.t=Date.now();
+  state.history[r].push(o);var e=eff(o);state.money[r]=(state.money[r]||0)+e.m;state.debt[r]=Math.max(0,(state.debt[r]||0)+e.d);
+}
+function delOp(r,id){
+  var H=state.history[r],i=H.findIndex(function(h){return h.id===id;});if(i<0)return;
+  if(!confirm('Annuler cette opération ? Le solde sera corrigé.'))return;
+  var e=eff(H[i]);state.money[r]=(state.money[r]||0)-e.m;state.debt[r]=Math.max(0,(state.debt[r]||0)-e.d);H.splice(i,1);pushState();render();
+}
 
 function render(){
-  var c=document.getElementById('content');
-  var roles=(role==='mj')?LAYER_ORDER:[role];
-  var html='';
-  roles.forEach(function(k){
-    var money=state.money?(state.money[k]||0):0;
-    var debt=state.debt?(state.debt[k]||0):0;
-    var hist=state.history[k]||[];
-    html+='<div class="char-card" style="--c:'+ROLE_COLORS[k]+';">'
-      +'<div class="char-head"><span class="char-name">'+ROLE_LABELS[k]+'</span>'
-      +'<span class="char-bals">'
-      +'<span class="char-bal-item"><div class="char-bal-lbl">ARGENT</div><div class="char-bal money">'+money+' eb</div></span>'
-      +'<span class="char-bal-item"><div class="char-bal-lbl">DETTE</div><div class="char-bal debt">'+debt+' eb</div></span>'
-      +'</span></div>'
-      +'<div class="char-hist" id="hist-'+k+'">'+(hist.length===0?'<div class="hist-empty">Aucune transaction.</div>':hist.slice().reverse().map(function(h){
-        var kind=h.kind||'money';
-        return '<div class="hist-row"><span><span class="tag '+kind+'">'+(kind==='debt'?'DETTE':'ARGENT')+'</span>'+esc(h.note)+'</span><b style="color:'+(h.amt<0?'#ff2040':'#00ff88')+';">'+(h.amt>0?'+':'')+h.amt+'</b></div>';
-      }).join(''))+'</div>';
-    if(role==='mj'){
-      html+='<div class="char-add-lbl">➕ ARGENT (+gagné / -dépensé)</div>'
-        +'<div class="char-add"><input type="text" id="note-money-'+k+'" placeholder="Note (ex: paiement contrat)"><input type="number" class="amt" id="amt-money-'+k+'" placeholder="±eb">'
-        +'<button style="border-color:#00ff88;color:#00ff88;" onclick="addTx(\''+k+'\',\'money\')">OK</button></div>'
-        +'<div class="char-add-lbl">➕ DETTE (+contractée / -remboursée)</div>'
-        +'<div class="char-add"><input type="text" id="note-debt-'+k+'" placeholder="Note (ex: remboursement CléoGel)"><input type="number" class="amt" id="amt-debt-'+k+'" placeholder="±eb">'
-        +'<button style="border-color:#ff2040;color:#ff2040;" onclick="addTx(\''+k+'\',\'debt\')">OK</button></div>';
-    }
-    html+='</div>';
+  norm();var c=document.getElementById('content'),r=view,col=ROLE_COLORS[r];
+  document.body.style.setProperty('--c',col);
+  var H=state.history[r]||[],money=state.money[r]||0,debt=state.debt[r]||0,h='';
+  if(role==='mj'){
+    h+='<div class="mjall">'+ORDER.map(function(k){return '<div style="--tc:'+ROLE_COLORS[k]+(k===r?';background:#1a1a24':'')+'" onclick="view=\''+k+'\';sheet=null;render()"><b>'+ROLE_LABELS[k]+'</b><span>'+eb(state.money[k]||0)+'</span>'+((state.debt[k]||0)>0?'<em>dette '+eb(state.debt[k])+'</em>':'')+'</div>';}).join('')+'</div>';
+  }
+  var num='•••• '+String(1000+(r.charCodeAt(0)*37+r.length*911)%9000);
+  h+='<div class="card"><div class="bk">CRED//NOIR</div><div class="who">'+ROLE_LABELS[r]+'</div><div class="chip"></div><div class="lbl">SOLDE DISPONIBLE</div><div class="bal">'+Math.round(money).toLocaleString('fr-FR')+' <small>eb</small></div><div class="num">'+num+'<br><span style="font-size:10px">COMPTE COURANT</span></div></div>';
+  var tin=0,tout=0;H.forEach(function(o){var e=eff(o);if(e.m>0)tin+=e.m;else tout-=e.m;});
+  h+='<div class="sum"><div><div class="k">⬇ CE QUI RENTRE</div><div class="v in">+'+eb(tin)+'</div></div><div><div class="k">⬆ CE QUI SORT</div><div class="v out">−'+eb(tout)+'</div></div></div>';
+  h+=spark(H);
+  if(debt>0||H.some(function(o){return o.kind!=='money'&&o.kind;})){
+    var borrowed=0;H.forEach(function(o){var e=eff(o);if(e.d>0)borrowed+=e.d;});var paid=Math.max(0,borrowed-debt),pc=borrowed?Math.round(paid/borrowed*100):100;
+    h+='<div class="debt"><div class="row"><span class="t">🏛 CRÉDIT EN COURS</span><span class="v">'+eb(debt)+'</span></div><div class="bar"><i style="width:'+pc+'%"></i></div><small>REMBOURSÉ : '+eb(paid)+' / '+eb(borrowed)+' ('+pc+'%)</small></div>';
+  }
+  if(role==='mj'){
+    h+='<div class="acts" style="grid-template-columns:1fr"><button onclick="sheet=sheet===\'mj\'?null:\'mj\';render()"><b>➕</b>NOUVELLE OPÉRATION POUR '+ROLE_LABELS[r]+'</button></div>';
+  }else{
+    h+='<div class="acts"><button onclick="sheet=sheet===\'vir\'?null:\'vir\';render()"><b>🔁</b>VIREMENT</button><button onclick="sheet=sheet===\'pay\'?null:\'pay\';render()"><b>🛒</b>PAYER</button><button onclick="sheet=sheet===\'repay\'?null:\'repay\';render()" '+(debt>0?'':'disabled style="opacity:.35"')+'><b>🏛</b>REMBOURSER</button></div>';
+  }
+  h+=sheetHtml(r,money,debt);
+  var F={all:'Tout',in:'Entrées',out:'Sorties',debt:'Crédit'};
+  h+='<div class="ops"><h3>OPÉRATIONS</h3><div class="filt">'+Object.keys(F).map(function(k){return '<button class="'+(filt===k?'on':'')+'" onclick="filt=\''+k+'\';render()">'+F[k]+'</button>';}).join('')+'</div>';
+  var L=H.slice().reverse().filter(function(o){var e=eff(o);return filt==='all'||(filt==='in'&&e.m>0)||(filt==='out'&&e.m<0)||(filt==='debt'&&e.d!==0);});
+  if(!L.length)h+='<div class="empty">Aucune opération.</div>';
+  var lastDay=null;
+  L.forEach(function(o){
+    var d=o.t?new Date(o.t):null,day=d?d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}).toUpperCase():'ANCIENNES OPÉRATIONS';
+    if(day!==lastDay){h+='<div class="day">'+day+'</div>';lastDay=day;}
+    var e=eff(o),cat=CATS[o.cat]||(o.kind==='debt'||o.kind==='loan'||o.kind==='repay'?CATS.dette:CATS.autre);
+    var amt=e.m!==0?e.m:e.d,cls=e.m>0?'in':(e.m<0?'out':'');
+    var lab=o.kind==='debt'?(o.amt>0?'Dette contractée':'Dette réduite'):o.kind==='loan'?'Emprunt':o.kind==='repay'?'Remboursement':cat[1];
+    h+='<div class="op"><div class="ic">'+cat[0]+'</div><div class="tx"><b>'+esc(o.note)+'</b><small>'+lab.toUpperCase()+(d?' · '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'')+'</small></div>'
+      +'<div class="am '+cls+'" style="'+(e.m===0?'color:#ff8aa0':'')+'">'+(e.m>0?'+':'')+(e.m===0?(e.d>0?'+':'')+eb(e.d)+' dette':eb(e.m))+'</div>'
+      +(role==='mj'?'<button class="del" title="Annuler" onclick="delOp(\''+r+'\',\''+o.id+'\')">✕</button>':'')+'</div>';
   });
-  c.innerHTML=html;
+  h+='</div>';
+  c.innerHTML=h;
 }
-function addTx(k,kind){
-  var note=document.getElementById('note-'+kind+'-'+k).value.trim();
-  var amt=parseInt(document.getElementById('amt-'+kind+'-'+k).value);
-  if(!note||isNaN(amt))return;
-  if(!state.history[k])state.history[k]=[];
-  state.history[k].push({note:note,amt:amt,kind:kind});
-  if(!state.money)state.money={};
-  if(!state.debt)state.debt={};
-  if(kind==='debt'){state.debt[k]=(state.debt[k]||0)+amt;}
-  else{state.money[k]=(state.money[k]||0)+amt;}
-  pushState();render();
+function spark(H){
+  if(H.length<2)return '';var pts=[0],s=0;H.forEach(function(o){s+=eff(o).m;pts.push(s);});
+  var mn=Math.min.apply(null,pts),mx=Math.max.apply(null,pts),W=480,Hh=60,rg=(mx-mn)||1;
+  var p=pts.map(function(v,i){return (i/(pts.length-1)*W).toFixed(1)+','+(Hh-4-(v-mn)/rg*(Hh-8)).toFixed(1);}).join(' ');
+  return '<div class="spark"><div class="k">ÉVOLUTION DU SOLDE</div><svg viewBox="0 0 '+W+' '+Hh+'" style="width:100%;height:60px" preserveAspectRatio="none"><polyline points="0,'+Hh+' '+p+' '+W+','+Hh+'" fill="color-mix(in srgb,var(--c) 22%,transparent)" stroke="none"/><polyline points="'+p+'" fill="none" stroke="var(--c)" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg></div>';
 }
-function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function catOpts(sel){return Object.keys(CATS).map(function(k){return '<option value="'+k+'"'+(k===sel?' selected':'')+'>'+CATS[k][0]+' '+CATS[k][1]+'</option>';}).join('');}
+function sheetHtml(r,money,debt){
+  if(!sheet)return '';var h='<div class="sheet on">';
+  if(sheet==='mj'){
+    var T={in:'⬇ Entrée',out:'⬆ Sortie',loan:'🏛 Emprunt',repay:'✔ Rembours.'};
+    h+='<h4>NOUVELLE OPÉRATION — '+ROLE_LABELS[r]+'</h4><div class="seg">'+Object.keys(T).map(function(k){return '<button class="'+(mjType===k?'on':'')+'" onclick="mjType=\''+k+'\';render()">'+T[k]+'</button>';}).join('')+'</div>'
+      +'<input id="f-note" placeholder="Libellé (ex : paiement du contrat Arasaka)"><input id="f-amt" type="number" min="1" placeholder="Montant en eb">'
+      +(mjType==='in'||mjType==='out'?'<select id="f-cat">'+catOpts(mjType==='in'?'contrat':'achat')+'</select>':'')
+      +'<div class="err" id="f-err"></div><button class="go" onclick="mjOk()">VALIDER</button>';
+  }else if(sheet==='vir'){
+    h+='<h4>🔁 VIREMENT À UN MEMBRE DE L\'ÉQUIPE</h4><select id="f-to">'+ORDER.filter(function(k){return k!==r;}).map(function(k){return '<option value="'+k+'">'+ROLE_LABELS[k]+'</option>';}).join('')+'</select>'
+      +'<input id="f-amt" type="number" min="1" placeholder="Montant en eb (max '+Math.max(0,money)+')"><input id="f-note" placeholder="Motif (optionnel)"><div class="err" id="f-err"></div><button class="go" onclick="virOk()">ENVOYER</button>';
+  }else if(sheet==='pay'){
+    h+='<h4>🛒 PAIEMENT</h4><input id="f-note" placeholder="Quoi ? (ex : munitions chez Rémy)"><input id="f-amt" type="number" min="1" placeholder="Montant en eb"><select id="f-cat">'+catOpts('achat')+'</select><div class="err" id="f-err"></div><button class="go" onclick="payOk()">PAYER</button>';
+  }else if(sheet==='repay'){
+    h+='<h4>🏛 REMBOURSER LE CRÉDIT</h4><input id="f-amt" type="number" min="1" placeholder="Montant (reste '+eb(debt)+')"><div class="err" id="f-err"></div><button class="go" onclick="repayOk()">REMBOURSER</button>';
+  }
+  return h+'</div>';
+}
+function val(id){var e=document.getElementById(id);return e?e.value.trim():'';}
+function bad(t){document.getElementById('f-err').textContent=t;}
+function amount(){var a=Math.round(+val('f-amt'));return a>0?a:0;}
+function mjOk(){
+  var r=view,a=amount(),n=val('f-note');if(!a)return bad('Montant invalide');
+  var o={amt:a,note:n||({in:'Entrée',out:'Sortie',loan:'Emprunt',repay:'Remboursement'})[mjType]};
+  if(mjType==='in'){o.kind='money';o.cat=val('f-cat');}else if(mjType==='out'){o.kind='money';o.amt=-a;o.cat=val('f-cat');}
+  else if(mjType==='loan'){o.kind='loan';}else{o.kind='repay';o.amt=Math.min(a,state.debt[r]||0);if(!o.amt)return bad('Aucune dette à rembourser');}
+  addOp(r,o);sheet=null;pushState();render();toast('✔ Opération enregistrée');
+}
+function virOk(){
+  var r=view,to=val('f-to'),a=amount();if(!a)return bad('Montant invalide');if(a>(state.money[r]||0))return bad('Solde insuffisant');
+  var n=val('f-note');addOp(r,{kind:'money',amt:-a,cat:'vir',note:'Virement à '+ROLE_LABELS[to]+(n?' — '+n:'')});addOp(to,{kind:'money',amt:a,cat:'vir',note:'Virement de '+ROLE_LABELS[r]+(n?' — '+n:'')});
+  sheet=null;pushState();render();toast('🔁 '+eb(a)+' envoyés à '+ROLE_LABELS[to]);
+}
+function payOk(){var r=view,a=amount(),n=val('f-note');if(!a||!n)return bad('Indique quoi et combien');if(a>(state.money[r]||0))return bad('Solde insuffisant');addOp(r,{kind:'money',amt:-a,cat:val('f-cat'),note:n});sheet=null;pushState();render();toast('💳 Paiement effectué');}
+function repayOk(){var r=view,a=Math.min(amount(),state.debt[r]||0);if(!a)return bad('Montant invalide');if(a>(state.money[r]||0))return bad('Solde insuffisant');addOp(r,{kind:'repay',amt:a,note:'Remboursement du crédit'});sheet=null;pushState();render();toast('🏛 '+eb(a)+' remboursés');}
 
 (function(){
-  var params=new URLSearchParams(window.location.search);
-  var codeParam=params.get("code");
-  var roleParam=params.get("role");
-  if(codeParam){var lc=document.getElementById("lcode");if(lc)lc.value=codeParam;}
+  var params=new URLSearchParams(window.location.search),codeParam=params.get('code'),roleParam=params.get('role');
+  if(codeParam){var lc=document.getElementById('lcode');if(lc)lc.value=codeParam;}
   if(roleParam)selRole(roleParam);
   if(codeParam&&roleParam){setTimeout(function(){go();},50);}
 })();

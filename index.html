@@ -382,7 +382,7 @@ var LOCKABLE=[
   {key:'carte',cat:'Activités',ico:'🗺',name:'Carte en Direct',desc:"Suivi en direct du van sur la carte, repères et itinéraire — peut envoyer des pings.",color:'#ffaa00',url:'activites/carte-interactive.html'},
   {key:'outils-mj',cat:'Outils de session',ico:'🛠',name:'Outils de Table',desc:"Jauge de tension, journal de session, calendrier, générateur de PNJ.",color:'#00ff88',url:'outils-session/outils-mj.html'},
   {key:'suivi-narratif',cat:'Outils de session',ico:'📊',name:'Suivi Narratif',desc:"Réputation par faction, humanité de SPECTRE, toile de contacts.",color:'#bb44ff',url:'outils-session/suivi-narratif.html'},
-  {key:'finances',cat:'Outils de session',ico:'💰',name:'Finances & Dettes',desc:"Eddies et dettes par personnage, ajustables en direct.",color:'#ffc83c',url:'outils-session/finances.html'},
+  {key:'finances',cat:'Outils de session',ico:'💰',name:'Banque CRED//NOIR',desc:"Compte bancaire de chaque personnage : entrées, sorties, virements et crédit.",color:'#ffc83c',url:'outils-session/finances.html'},
   {key:'dilemme',cat:'Outils de session',ico:'⚖',name:'Dilemme Collectif',desc:"Question à choix multiples, toute la table vote en direct.",color:'#ff2040',url:'outils-session/dilemme-collectif.html'},
   {key:'flashback',cat:'Outils de session',ico:'🎬',name:'Flashback Privé',desc:"Un joueur demande un souvenir — visible de toi seul.",color:'#bb44ff',url:'outils-session/flashback-prive.html'},
   {key:'bilan',cat:'Outils de session',ico:'📝',name:'Bilan de Session',desc:"Chaque joueur donne son avis — note, ce qui n'a pas marché, ce qu'il voudrait voir ajouté. Visible du MJ seul.",color:'#00ccff',url:'outils-session/bilan-session.html'}
@@ -790,7 +790,7 @@ function renderMJ(){
   html+='<div class="section" data-pane="session"><div class="section-title">🛠 Outils de session en direct</div><div class="grid">'
     +tool('🛠','Outils de Table','Jauge de tension, journal de session, calendrier, générateur de PNJ.','#00ff88','outils-session/outils-mj.html'+qs)
     +tool('📊','Suivi Narratif','Réputation par faction, humanité de SPECTRE, toile de contacts.','#bb44ff','outils-session/suivi-narratif.html'+qs)
-    +tool('💰','Finances & Dettes','Eddies et dettes par personnage, ajustables en direct.','#ffc83c','outils-session/finances.html'+qs)
+    +tool('🏦','Banque CRED//NOIR','Comptes des personnages : entrées, sorties, virements et crédit en direct.','#ffc83c','outils-session/finances.html'+qs)
     +tool('⚖','Dilemme Collectif','Question à choix multiples, toute la table vote en direct.','#ff2040','outils-session/dilemme-collectif.html'+qs)
     +tool('🎬','Flashback Privé','Un joueur demande un souvenir — visible de toi seul.','#bb44ff','outils-session/flashback-prive.html'+qs)
     +tool('📡','Suivi des Outils en Direct','Piratage de Moon, laboratoire de Fury, viseur de Tamuro, convoi de Kiki : tout voir en direct et intervenir.','#ffc83c','outils-session/suivi-outils.html'+qs)
