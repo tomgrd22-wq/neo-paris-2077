@@ -435,7 +435,7 @@ function renderAuth(){
   html+='<button class="authbox-btn" id="auth-submit-btn" onclick="submitAuth()">'+(authMode==='login'?'ENTRER':'CRÉER LE COMPTE')+'</button>';
   html+='<div class="authbox-err" id="auth-err"></div><div class="authbox-msg" id="auth-msg"></div>';
   html+='</div>';
-  html+='<div class="foot">NEO-PARIS / 2077 — PORTAIL DE CAMPAGNE<br><a href="guide-joueur.html" target="_blank" style="color:rgba(0,255,136,.5);text-decoration:none;letter-spacing:2px;">❓ PREMIÈRE FOIS ICI ? LIS LE GUIDE DU JOUEUR</a></div>';
+  html+='<div class="foot">NEO-PARIS / 2077 — PORTAIL DE CAMPAGNE<br><a href="guide-joueur.html" target="_blank" style="color:rgba(0,255,136,.5);text-decoration:none;letter-spacing:2px;">❓ PREMIÈRE FOIS ICI ? LIS LE GUIDE DU JOUEUR</a><br><a href="fichier-personnages.html" style="color:rgba(255,255,255,.5);text-decoration:none;letter-spacing:2px;">🗂 FICHIER DES PERSONNAGES</a></div>';
   return html;
 }
 function setAuthMode(m){authMode=m;render();}

@@ -17,7 +17,7 @@ body{background:
 .top .logo{width:34px;height:34px;border:3px solid #ddd;border-radius:50%;position:relative}.top .logo:after{content:'';position:absolute;left:50%;top:-4px;bottom:-4px;width:3px;background:#ddd;transform:rotate(40deg)}
 .top b{font-family:'Anton',sans-serif;font-weight:400;font-size:18px;letter-spacing:1px;display:block;line-height:1.1}.top small{font-family:'Share Tech Mono',monospace;font-size:11px;color:#aaa;letter-spacing:2px}
 .side-title{position:absolute;right:-4px;top:80px;bottom:60px;width:70px;writing-mode:vertical-rl;font-family:'Anton',sans-serif;font-size:62px;letter-spacing:4px;color:transparent;-webkit-text-stroke:1.5px rgba(255,255,255,.2);white-space:nowrap;overflow:hidden;pointer-events:none}
-.entry{display:grid;grid-template-columns:130px 1fr;gap:14px;margin-bottom:26px;margin-right:60px;text-decoration:none;color:inherit}
+.entry{display:grid;grid-template-columns:130px 1fr;align-items:center;gap:14px;margin-bottom:26px;margin-right:60px;text-decoration:none;color:inherit}
 .info{border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.04);padding:12px;position:relative}
 .info:before{content:'';position:absolute;left:-1px;top:-1px;width:9px;height:9px;border-left:2px solid #fff;border-top:2px solid #fff}
 .num{font-family:'Anton',sans-serif;font-size:34px;line-height:1;margin-bottom:8px}
@@ -41,6 +41,7 @@ body{background:
  <div class="side-title">TAMURO KIKI KEIYO FURY MOON</div>
  <div id="list"></div>
 </div>
+<script src="assets/bandeau.js"></script>
 <script>
 var P=[
  {id:'tamuro',big:'TAMURO',name:'Tamuro Ayashi',role:'Edgerunner',alias:'La Vipère Rouge',c:'#c4201f',c2:'#8a1214',href:'dossiers/dossier-tamuro.html'},
@@ -53,8 +54,9 @@ document.getElementById('list').innerHTML=P.map(function(p,i){
  var n='#00'+(i+1),img="url('assets/portraits/"+p.id+".jpg')";
  return '<a class="entry" href="'+p.href+'" style="--c:'+p.c+';--c2:'+p.c2+'">'
   +'<div class="info"><div class="num">'+n+'</div><dl><dt>NOM</dt><dd>'+p.name+'</dd><dt>RÔLE</dt><dd>'+p.role+'</dd><dt>ALIAS</dt><dd>'+p.alias+'</dd></dl><div class="mini" style="background-image:'+img+'"></div></div>'
-  +'<div class="banner"><div class="rail t">◢◢ NEO-PARIS RECORDS ◢◢ DOSSIER CONFIDENTIEL</div><div class="col"></div><div class="big">'+p.big+'</div><div class="ph" style="background-image:'+img+'"></div><div class="tag">'+p.alias+'<small>'+p.role.toUpperCase()+'</small></div><div class="rail b">ÉQUIPE SPECTRE ◆ '+n+'</div></div></a>';
+  +'<div class="np-bandeau" data-p="'+p.id+'" style="margin:0;padding:0;max-width:none"></div></a>';
 }).join('');
+npBandeau();
 </script>
 </body>
 </html>
