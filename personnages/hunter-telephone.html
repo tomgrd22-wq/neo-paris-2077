@@ -420,7 +420,6 @@ body::before{content:'';position:fixed;inset:0;z-index:9999;pointer-events:none;
           <button class="hmj-btn" onclick="mjSendErr()" style="border-color:rgba(255,32,64,.3);color:#ff4060;">▶ ENVOYER</button>
         </div>
       </div>
-      <div class="qchips" id="qchips"></div>
       <div class="hack-inp-area"><span class="term-prompt">›</span><input class="term-inp" id="term-inp" placeholder="tape « aide »" onkeydown="termKey(event)" spellcheck="false" autocomplete="off" autocapitalize="off"></div>
     </div>
     <!-- INVENTAIRE tab (shared system) -->
@@ -1084,8 +1083,7 @@ function termKey(e){
   if(e.key==='Tab'){e.preventDefault();var p=inp.value.split(' ');if(p.length===1){var m=Object.keys(CMDS).filter(function(k){return k.indexOf(p[0].toLowerCase())===0;});if(m.length===1)inp.value=m[0]+' ';else if(m.length)tOut(m.join('  '),'sys');}
     else{var f=netState.files.filter(function(x){return x.n.toLowerCase().indexOf(p[1].toLowerCase())===0;});if(f.length===1){p[1]=f[0].n;inp.value=p.join(' ')+' ';}}}
 }
-function chips(){var q=document.getElementById('qchips');if(!q)return;q.innerHTML=['aide','scan','ls','crack ','cat ','trace','deco','breach'].map(function(c){return '<button onclick="var i=document.getElementById(\'term-inp\');i.value=\''+c+'\';'+(c.slice(-1)===' '?'i.focus()':'pushTermCmd()')+'">'+c.trim()+'</button>';}).join('');}
-chips();
+
 
 /* ═════ INVENTAIRE (shared system) ═════ */
 var invW=10,invH=10,invPlaced=[];
