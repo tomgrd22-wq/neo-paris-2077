@@ -238,7 +238,17 @@ body.has-tabs .wrap{padding-top:136px!important;}
 #mm .mm-b.lock{opacity:.4;pointer-events:none}
 #mm .mm-hint{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:3px;color:rgba(255,255,255,.35)}
 .mm-open{position:fixed;left:12px;top:12px;z-index:50;background:#151517;color:#fff;border:1px solid rgba(255,255,255,.3);padding:7px 11px;font:12px Anton,Impact,sans-serif;letter-spacing:2px;cursor:pointer}
-.nt-tog{position:fixed;right:12px;top:12px;z-index:8900;background:#151517;color:#fff;border:1px solid rgba(255,255,255,.3);padding:7px 11px;font:11px 'Share Tech Mono',monospace;letter-spacing:1px;cursor:pointer;border-radius:4px}
+.home-menu{width:min(96vw,calc((100vh - 290px)*1.741));margin:-30px 0 30px 50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:14px}
+.home-menu .np-bandeau{margin:0;padding:0;width:100%;max-width:none}
+.home-menu .mm-nav{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;width:100%}
+.home-menu .mm-b{display:inline-block;padding:2px;text-decoration:none;background:linear-gradient(135deg,#e6e7ea,#5c5e63 50%,#e6e7ea);cursor:pointer}
+.home-menu .mm-b span{display:flex;align-items:center;gap:9px;padding:11px 18px;background:#151517;color:#fff;font-family:Anton,Impact,sans-serif;font-size:clamp(12px,1.5vw,15px);letter-spacing:3px;transition:.2s}
+.home-menu .mm-b:hover span{background:var(--c);color:#111}
+.home-menu .mm-b.alt span{background:#232326;color:rgba(255,255,255,.8)}
+.home-menu .mm-b.alt:hover span{background:var(--c);color:#111}
+.home-menu .mm-b.lock{opacity:.4;pointer-events:none}
+.home-menu .mm-hint{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:3px;color:rgba(255,255,255,.35);text-align:center}
+.nt-tog{position:fixed;left:56px;bottom:14px;z-index:8900;background:#151517;color:#fff;border:1px solid rgba(255,255,255,.3);padding:7px 11px;font:11px 'Share Tech Mono',monospace;letter-spacing:1px;cursor:pointer;border-radius:4px}
 .nt-tog b{color:var(--ntc,#888)}
 #boot{position:fixed;inset:0;z-index:9000;background:#020204;display:flex;align-items:center;justify-content:center;flex-direction:column;overflow:hidden;transition:opacity .5s ease,visibility .5s;}
 #boot.hide{opacity:0;visibility:hidden;pointer-events:none;}
@@ -414,13 +424,13 @@ function getSessionCode(){return currentUserData?currentUserData.sessionCode:nul
 
 function render(){
   var wrap=document.getElementById('wrap');
-  if(!currentUser){mmShown=false;var _m=document.getElementById('mm');if(_m)_m.remove();var _b=document.getElementById('mm-open');if(_b)_b.remove();wrap.innerHTML=renderAuth();return;}
+  if(!currentUser){wrap.innerHTML=renderAuth();return;}
   if(!currentUserData){wrap.innerHTML='<div class="loading">CHARGEMENT...</div>';return;}
   if(!currentUserData.approved){wrap.innerHTML=renderPending();return;}
   if(isMJ()){
     if(!getSessionCode()){wrap.innerHTML=renderSessionPrompt();return;}
     if(!locksMc)connectLocks();
-    if(viewAs){wrap.innerHTML=renderViewAsBar()+renderPersonal(viewAs);return;}
+    if(viewAs){wrap.innerHTML=renderViewAsBar()+renderPersonal(viewAs);if(window.npBandeau)npBandeau();return;}
     wrap.innerHTML=renderMJ();loadPlayers();return;
   }
   var role=getRole();
@@ -428,41 +438,30 @@ function render(){
   if(!getSessionCode()){wrap.innerHTML=renderSessionPrompt();return;}
   if(!locksMc)connectLocks();
   wrap.innerHTML=renderPersonal(role);
-  mmAfterRender();
+  if(window.npBandeau)npBandeau();
 }
 
-/* ═════ MENU PRINCIPAL : le bandeau du personnage en plein écran à la connexion ═════ */
+/* ═════ ACCUEIL JOUEUR = MENU PRINCIPAL (bandeau du personnage) ═════ */
 var MM_KEY={tamuro:'tamuro',kiki:'kiki',keiyo:'keiyo',fury:'fury',hunter:'moon'};
-var mmShown=false;
-function mmBtn(label,url,cls,ico){return '<a class="mm-b '+(cls||'')+'" '+(url?'href="'+url+'"':'')+'><span>'+ico+' '+label+'</span></a>';}
-function showMainMenu(role){
-  var c=CHARACTERS[role],k=MM_KEY[role];if(!c||!k||!window.npBandeau)return;
-  var qs='?code='+encodeURIComponent(getSessionCode()||'')+'&role='+role;
-  var old=document.getElementById('mm');if(old)old.remove();
-  var m=document.createElement('div');m.id='mm';m.style.setProperty('--c',c.color);
-  var dos=currentHidden['dossier_'+role]?'':mmBtn('DOSSIER',currentLocks['dossier_'+role]?'':c.dossier,currentLocks['dossier_'+role]?'lock':'',currentLocks['dossier_'+role]?'🔒':'📖');
-  var fic=(!c.fiche||currentHidden['fiche_'+role])?'':mmBtn('FICHE',currentLocks['fiche_'+role]?'':c.fiche,currentLocks['fiche_'+role]?'lock':'',currentLocks['fiche_'+role]?'🔒':'🗒');
-  m.innerHTML='<div class="np-bandeau" data-p="'+k+'"></div><div class="mm-nav">'
-    +'<a class="mm-b main" onclick="closeMainMenu()"><span>▶ ENTRER</span></a>'
-    +mmBtn('OUTIL DE JEU',c.tool+qs,'','🎮')+dos+fic
+function mmBtn(label,url,cls,ico){return '<a class="mm-b '+(cls||'')+'"'+(url?' href="'+url+'"':'')+'><span>'+ico+' '+label+'</span></a>';}
+function homeMenu(role,qs){
+  var c=CHARACTERS[role],k=MM_KEY[role];
+  var L=function(key){return currentLocks[key];},H=function(key){return currentHidden[key];};
+  var dos=H('dossier_'+role)?'':mmBtn('DOSSIER',L('dossier_'+role)?'':c.dossier,L('dossier_'+role)?'lock':'',L('dossier_'+role)?'🔒':'📖');
+  var fic=(!c.fiche||H('fiche_'+role))?'':mmBtn('FICHE',L('fiche_'+role)?'':c.fiche,L('fiche_'+role)?'lock':'',L('fiche_'+role)?'🔒':'🗒');
+  var tab=function(id,ico,n){return '<a class="mm-b alt" onclick="setTab(\''+id+'\')"><span>'+ico+' '+n+'</span></a>';};
+  return '<div class="home-menu" data-pane="accueil" style="--c:'+c.color+'">'
+    +'<div class="np-bandeau" data-p="'+k+'"></div>'
+    +'<div class="mm-nav">'+mmBtn('OUTIL DE JEU',c.tool+qs,'','🎮')+dos+fic
     +(c.telephone?mmBtn('TÉLÉPHONE',c.telephone+qs,'','☎'):'')
-    +(c.extra?mmBtn(c.extra.name,c.extra.url+qs,'',c.extra.ico):'')
-    +'</div><div class="mm-hint">// CONNECTÉ EN TANT QUE '+esc(c.name)+' — SESSION '+esc(getSessionCode()||'')+' //</div>';
-  document.body.appendChild(m);npBandeau();
-}
-function closeMainMenu(){var m=document.getElementById('mm');if(!m)return;m.classList.add('out');setTimeout(function(){m.remove();},460);}
-function mmAfterRender(){
-  var role=(!isMJ()&&currentUserData&&currentUserData.approved)?getRole():null;
-  var b=document.getElementById('mm-open');
-  if(!role||!getSessionCode()){if(b)b.remove();var m=document.getElementById('mm');if(m)m.remove();return;}
-  if(!b){b=document.createElement('button');b.id='mm-open';b.className='mm-open';b.textContent='☰ MENU';b.onclick=function(){showMainMenu(getRole());};document.body.appendChild(b);}
-  var _k='np_mm_'+role+'_'+getSessionCode();var _seen=false;try{_seen=sessionStorage.getItem(_k);}catch(e){}
-  if(!mmShown&&!_seen){mmShown=true;try{sessionStorage.setItem(_k,'1');}catch(e){}showMainMenu(role);}
+    +(c.extra?mmBtn(c.extra.name,c.extra.url+qs,'',c.extra.ico):'')+'</div>'
+    +'<div class="mm-nav">'+tab('seance','🎬','SÉANCE')+tab('activites','🎲','ACTIVITÉS')+tab('missions','🎯','MISSIONS')+tab('arcade','🕹','ARCADE')+'</div>'
+    +'<div class="mm-hint">// '+esc(c.name)+' — SESSION '+esc(getSessionCode()||'')+' //</div></div>';
 }
 
 /* ═════ CHOIX : ouvrir les liens dans un nouvel onglet ou non (mémorisé sur l'appareil) ═════ */
 function ntOn(){try{return localStorage.getItem('np_newtab')==='1';}catch(e){return false;}}
-function ntPaint(){var b=document.getElementById('nt-tog');if(!b)return;var on=ntOn();b.innerHTML='⧉ NOUVEL ONGLET : <b>'+(on?'OUI':'NON')+'</b>';b.style.setProperty('--ntc',on?'#00ff88':'#ff6080');b.title='Choisir si les fichiers s\'ouvrent dans un nouvel onglet';}
+function ntPaint(){var b=document.getElementById('nt-tog');if(!b)return;var on=ntOn();b.innerHTML='⧉ NOUVEL ONGLET : <b>'+(on?'OUI':'NON')+'</b>';b.style.setProperty('--ntc',on?'#00ff88':'#ff6080');}
 function ntToggle(){try{localStorage.setItem('np_newtab',ntOn()?'0':'1');}catch(e){}ntPaint();}
 function ntGo(href){if(ntOn())window.open(href,'_blank');else location.href=href;}
 document.addEventListener('click',function(e){
@@ -471,8 +470,8 @@ document.addEventListener('click',function(e){
   if(e.ctrlKey||e.metaKey||e.shiftKey||e.button!==0)return;
   if(ntOn()){e.preventDefault();window.open(a.href,'_blank');}
 },true);
-(function(){function add(){if(document.getElementById('nt-tog'))return;var b=document.createElement('button');b.id='nt-tog';b.className='nt-tog';b.onclick=ntToggle;document.body.appendChild(b);ntPaint();}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
+function ntEnsure(){if(!document.body||document.getElementById('nt-tog'))return;var b=document.createElement('button');b.id='nt-tog';b.className='nt-tog';b.onclick=ntToggle;document.body.appendChild(b);ntPaint();}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ntEnsure);else ntEnsure();
 function renderPending(){
   var html='<div class="hero"><div class="hero-eyebrow">// EN ATTENTE //</div><div class="hero-title">NEO-PARIS 2077</div><div class="hero-sub">Compte en attente de validation par le MJ</div></div>';
   html+='<div class="authbox" style="text-align:center;"><div class="authbox-msg" style="color:#ffc83c;">Ton compte a bien été créé. Reviens dans quelques minutes, le temps que le MJ le valide.</div></div>';
@@ -641,10 +640,7 @@ function renderPersonal(role){
   var c=CHARACTERS[role];
   var code=getSessionCode()||'';
   var qs='?code='+encodeURIComponent(code)+'&role='+role;
-  var html='<div class="personal-hero" data-pane="accueil"><div class="hero-eyebrow">// ESPACE PERSONNEL //</div>'
-    +'<div class="personal-badge" style="--c:'+c.color+';">'+c.ico+' '+c.name+'</div>'
-    +'<div class="personal-sub">'+c.title+'</div></div>';
-  html+=homeTiles('player');
+  var html=homeMenu(role,qs);
   html+='<div class="personal-grid" data-pane="perso">'
     +'<a class="personal-card" href="'+c.tool+qs+'" style="--c:'+c.color+';"><div class="personal-card-ico">🎮</div><div class="personal-card-title">OUTIL DE JEU</div></a>'
     +dossierCard('dossier_'+role,c.dossier,'📖','DOSSIER PERSONNEL',c.color)
