@@ -10,7 +10,7 @@
   if(!WHO)return;
   var INVT={kiki:'spectre_kinv_v1_',fury:'spectre_finv_v1_',tamuro:'spectre_tinv_v1_',keiyo:'spectre_keinv_v1_',hunter:'spectre_hinv_v1_'};
   var NAMES={kiki:'Kiki',fury:'Fury',tamuro:'Tamuro',keiyo:'Keiyo',hunter:'Moon'};
-  var KIND_LABEL={mask:'Masque',id:'Carte d\'identité',shard:'Datashard',ordre:'Document',liste:'Note manuscrite',carte:'Carte d\'accès',puce:'Enregistrement vidéo',note:'Document'};
+  var KIND_LABEL={ordo:'Ordonnance',mask:'Masque',id:'Carte d\'identité',shard:'Datashard',ordre:'Document',liste:'Note manuscrite',carte:'Carte d\'accès',puce:'Enregistrement vidéo',note:'Document'};
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   function R(){return window.role;}
   function code(){return window.sCode;}
@@ -268,7 +268,24 @@
     if(!b){b=document.createElement('div');b.id='npd-mask';b.style.cssText='position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9998;background:rgba(20,10,30,.92);border:1px solid #7f5cff;border-radius:20px;padding:7px 16px;font:700 11px "Share Tech Mono",monospace;letter-spacing:2px;color:#d9ccff;box-shadow:0 0 16px rgba(127,92,255,.5);pointer-events:none;white-space:nowrap';document.body.appendChild(b);}
     b.textContent='🎭 '+(R()==='mj'?NAMES[WHO].toUpperCase()+' EST MASQUÉ — ':'MASQUÉ — ')+(MASKS[w.doc.t]?MASKS[w.doc.t].n:w.n);}
   setInterval(badge,1000);
-  var RENDER={mask:rMask,id:rId,shard:rShard,ordre:rOrdre,liste:rListe,carte:rCarte,puce:rPuce,note:rNote};
+  /* ─── fausse ordonnance (indices de falsification à repérer) ─── */
+  function rOrdo(it){
+    overlay('<div class="npd-paper" style="font-family:Arial,Helvetica,sans-serif;font-size:13px;transform:rotate(.8deg)">'
+      +'<div style="display:flex;justify-content:space-between;border-bottom:2px solid #1f5f8b;padding-bottom:10px;margin-bottom:12px"><div><div style="font:700 15px Arial;color:#1f5f8b">Dr Hélène VARGA</div><div style="font-size:11px;line-height:1.5">Médecine générale · Implantologie légère<br>Polyclinique LUMEN — Secteur 4<br>27 boulevard des Néons, 75011 NEO-PARIS<br>N° praticien : NP-MED 4471-0932</div></div>'
+      +'<div style="text-align:right;font-size:11px;line-height:1.5"><div style="font:700 22px Georgia,serif;color:#1f5f8b">✚</div>Tél. 01 77 42 90 13<br>Sur rendez-vous</div></div>'
+      +'<div style="display:flex;justify-content:space-between;margin-bottom:16px"><div>Patient : <span style="font:italic 17px \'Segoe Script\',\'Brush Script MT\',cursive;color:#14286b">M. Ronan Delcourt</span></div><div>Neo-Paris, le <span style="font:italic 17px \'Segoe Script\',cursive;color:#14286b">31/04/2077</span></div></div>'
+      +'<div style="font:700 12px Arial;letter-spacing:2px;margin-bottom:8px">ORDONNANCE</div>'
+      +'<div style="font:italic 16px/1.9 \'Segoe Script\',\'Brush Script MT\',cursive;color:#14286b;padding-left:10px">'
+      +'1) CléoGel 5 ml — 6 ampoules<br>&nbsp;&nbsp;&nbsp;1 ampoule par jour, injection IV lente<br>'
+      +'2) Neurostab 40 mg — 2 boîtes<br>&nbsp;&nbsp;&nbsp;1 cp matin et soir<br>'
+      +'3) Rétine-Fix collyre — 1 flacon<br>&nbsp;&nbsp;&nbsp;QSP 1 mois · <b>à renouveler 3 fois</b></div>'
+      +'<div style="margin-top:22px;display:flex;justify-content:space-between;align-items:flex-end"><div style="font-size:10px;opacity:.7;max-width:55%">Ne pas dépasser la dose prescrite. Produits délivrés uniquement en officine agréée EuroTech.</div>'
+      +'<div style="position:relative;width:200px;height:90px"><div style="position:absolute;right:0;top:0;transform:rotate(-9deg);border:3px solid #2d4fa8;color:#2d4fa8;border-radius:6px;padding:4px 10px;font:700 10px/1.3 Arial;text-align:center;opacity:.75;mix-blend-mode:multiply">Dr H. VARGA<br>POLYCLINQUE LUMEN<br>NP-MED 4471-0923</div>'
+      +'<div style="position:absolute;left:10px;bottom:0;font:italic 30px \'Brush Script MT\',\'Segoe Script\',cursive;color:#0b0b0b">H. Varga</div></div></div>'
+      +'<div style="position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 70% 30%,rgba(255,255,255,0) 60%,rgba(120,100,60,.08))"></div></div>',
+      'Une ordonnance… mais quelque chose cloche. Un œil attentif (ou Fury) peut repérer la falsification.');
+  }
+  var RENDER={ordo:rOrdo,mask:rMask,id:rId,shard:rShard,ordre:rOrdre,liste:rListe,carte:rCarte,puce:rPuce,note:rNote};
   function openDoc(it){(RENDER[it.doc.k]||rNote)(it);}
 
   /* ─── QTE de déchiffrement (Moon) ─── */
@@ -404,14 +421,14 @@
   },800);
 
   /* ─── MJ : objets spéciaux à donner directement (bibliothèque) ─── */
-  var SPECIAL=[['mask:oni','Masque Oni','🎭',1,1],['mask:gaz','Masque respiratoire','🎭',1,1],['mask:crane','Masque crâne de scène','🎭',1,1],['mask:holo','Brouilleur facial holo','🎭',1,1],['id','Carte d\'identité','🪪',1,1],['carte','Carte d\'accès corpo','💳',1,1],['ordre','Ordre de mission','📁',2,1],['liste','Liste de cibles','📜',1,2],['shard','Datashard chiffré','💾',1,1],['puce','Puce mémoire de caméra','📼',1,1]];
+  var SPECIAL=[['ordo','Ordonnance (falsifiée)','📝',1,1],['mask:oni','Masque Oni','🎭',1,1],['mask:gaz','Masque respiratoire','🎭',1,1],['mask:crane','Masque crâne de scène','🎭',1,1],['mask:holo','Brouilleur facial holo','🎭',1,1],['id','Carte d\'identité','🪪',1,1],['carte','Carte d\'accès corpo','💳',1,1],['ordre','Ordre de mission','📁',2,1],['liste','Liste de cibles','📜',1,2],['shard','Datashard chiffré','💾',1,1],['puce','Puce mémoire de caméra','📼',1,1]];
   function hookLib(){
     var o=window.renderInvLib;if(!o||o._npd)return;
     var w=function(){o.apply(this,arguments);if(R()!=='mj')return;var l=document.getElementById('inv-lib');if(!l||!l.parentNode)return;
       var old=document.getElementById('npd-spec');if(old)old.remove();
       var b=document.createElement('div');b.id='npd-spec';b.style.cssText='margin:0 0 10px;padding:8px;border:1px solid rgba(45,156,219,.4);border-radius:6px;background:rgba(45,156,219,.06)';
       b.innerHTML='<div style="font:10px \'Share Tech Mono\',monospace;letter-spacing:2px;color:#7fd4ff;margin-bottom:6px">🗂 OBJETS SPÉCIAUX (consultables)</div>'+SPECIAL.map(function(x,i){return '<div class="inv-ie" data-i="'+i+'" style="cursor:pointer"><span class="inv-ie-ic">'+x[2]+'</span><span class="inv-ie-n">'+esc(x[1])+' <small style="opacity:.5">'+x[3]+'×'+x[4]+'</small></span></div>';}).join('')+'<div id="npd-spec-r" style="font-size:11px;margin-top:4px"></div>';
-      b.querySelectorAll('[data-i]').forEach(function(el){el.onclick=function(){var x=SPECIAL[+el.dataset.i],L=LEGACY[x[1].toLowerCase()];if(x[0].indexOf('mask:')===0){addHere(maskItem(x[0].slice(5)),true);var rm=document.getElementById('npd-spec-r');if(rm)rm.innerHTML='<span style="color:#00ff88">✔ '+esc(x[1])+' ajouté</span>';return;}if(x[0]==='id'){addHere(idItem(),true);var r0=document.getElementById('npd-spec-r');if(r0)r0.innerHTML='<span style="color:#00ff88">✔ Carte d\'identité ajoutée</span>';return;}
+      b.querySelectorAll('[data-i]').forEach(function(el){el.onclick=function(){var x=SPECIAL[+el.dataset.i],L=LEGACY[x[1].toLowerCase()];if(x[0]==='ordo'){addHere({id:'ordo'+Date.now(),n:'Ordonnance',ic:'📝',img:'',w:1,h:1,col:'#1f5f8b',x:0,y:0,rotated:false,qty:1,doc:{k:'ordo',t:''}},true);var ro=document.getElementById('npd-spec-r');if(ro)ro.innerHTML='<span style="color:#00ff88">✔ Ordonnance ajoutée</span>';return;}if(x[0].indexOf('mask:')===0){addHere(maskItem(x[0].slice(5)),true);var rm=document.getElementById('npd-spec-r');if(rm)rm.innerHTML='<span style="color:#00ff88">✔ '+esc(x[1])+' ajouté</span>';return;}if(x[0]==='id'){addHere(idItem(),true);var r0=document.getElementById('npd-spec-r');if(r0)r0.innerHTML='<span style="color:#00ff88">✔ Carte d\'identité ajoutée</span>';return;}
         var ok=addHere({id:'sp'+Date.now(),n:x[1],ic:x[2],img:'',w:x[3],h:x[4],col:'#2d9cdb',x:0,y:0,rotated:false,qty:1,doc:{k:x[0],t:L?L[1]:'',enc:x[0]==='shard',dec:false}},true);
         var r=document.getElementById('npd-spec-r');if(r)r.innerHTML=ok?'<span style="color:#00ff88">✔ '+esc(x[1])+' ajouté</span>':'<span style="color:#ff5060">Inventaire plein</span>';};});
       l.parentNode.insertBefore(b,l);};
