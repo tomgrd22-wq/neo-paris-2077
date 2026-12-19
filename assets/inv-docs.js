@@ -254,6 +254,30 @@
     };
     w._npd=1;window.showInvDetails=w;
   }
+
+  /* ─── synchro robuste : copie locale + ajout direct d'objet (npAdd) ─── */
+  var LSK={kiki:'kiki_inv_',fury:'fury_inv_',tamuro:'tamuro_inv_',keiyo:'keiyo_inv_',hunter:'hunter_inv_'};
+  function myTopic(){return code()?INVT[WHO]+code():null;}
+  function mirror(d){try{localStorage.setItem(LSK[WHO]+code(),JSON.stringify({placed:d.placed||[],w:d.gridW||10,h:d.gridH||10,cells:d.cells,displayMode:d.displayMode||'puzzle'}));}catch(e){}}
+  function addHere(item){
+    if(WHO==='kiki'&&window.invContainer&&window.invContainer!=='sac')return false;
+    var pl=window.invPlaced||[];if(pl.some(function(q){return q.id===item.id;}))return true;
+    var gw=window.invW||10,gh=window.invH||10,cells=window.invActiveCells||new Set();
+    function ok(x,y,w,h){if(x<0||y<0||x+w>gw||y+h>gh)return false;for(var cy=y;cy<y+h;cy++)for(var cx=x;cx<x+w;cx++)if(!cells.has(cx+','+cy))return false;return !pl.some(function(q){var iw=q.rotated?q.h:q.w,ih=q.rotated?q.w:q.h;return !(x+w<=q.x||x>=q.x+iw||y+h<=q.y||y>=q.y+ih);});}
+    var spot=null;[[item.w,item.h,false],[item.h,item.w,true]].some(function(o){for(var y=0;y<=gh-o[1];y++)for(var x=0;x<=gw-o[0];x++)if(ok(x,y,o[0],o[1])){spot={x:x,y:y,rot:o[2]&&item.w!==item.h};return true;}return false;});
+    if(!spot)return false;
+    var c=JSON.parse(JSON.stringify(item));c.x=spot.x;c.y=spot.y;c.rotated=spot.rot;pl.push(c);window.invPlaced=pl;
+    if(window.saveInv)saveInv();if(window.renderInv)renderInv();return true;
+  }
+  var bound=null;
+  setInterval(function(){
+    var m=window.mc;if(!m||m===bound||typeof m.on!=='function')return;bound=m;
+    m.on('message',function(t,p){
+      if(t!==myTopic()||!p||!p.length)return;var d;try{d=JSON.parse(p.toString());}catch(e){return;}
+      if(d.type==='inventory'){if(!(WHO==='kiki'&&window.invContainer&&window.invContainer!=='sac'))mirror(d);}
+      else if(d.type==='npAdd'&&d.item){setTimeout(function(){addHere(d.item);},400);}
+    });
+  },800);
   hook();
   window.npDoc={open:openDoc,qte:startQte};
 })();
