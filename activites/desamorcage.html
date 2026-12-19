@@ -116,6 +116,32 @@ body.dem3d .content{max-width:none;padding:0}
 .rtip{position:absolute;left:50%;top:12px;transform:translateX(-50%);font-size:11px;letter-spacing:2px;color:rgba(255,255,255,.45);z-index:3;text-align:center}
 .endbanner{position:absolute;left:0;right:0;top:40%;z-index:4;text-align:center;pointer-events:none}
 .endbanner h1{font-family:'Orbitron';font-size:42px;letter-spacing:6px;text-shadow:0 0 20px #000}
+
+/* ── réalisme : métal brossé, modules encastrés, couvercle vissé ── */
+.face{background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px),linear-gradient(160deg,#b9c3cc,#8b96a0 55%,#6f7984)!important}
+.face.side{background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.04) 0 1px,transparent 1px 3px),linear-gradient(90deg,#6f7984,#a6b0ba 50%,#6f7984)!important}
+.face.front .mod{box-shadow:inset 0 6px 14px rgba(0,0,0,.35),inset 0 -1px 0 #fff,0 1px 0 rgba(255,255,255,.5)!important;border-color:#4d555d!important}
+.face.front{box-shadow:inset 0 0 0 4px #4d555d,inset 0 0 0 7px #c9d2da,inset 0 0 40px rgba(0,0,0,.35)}
+.shade{position:absolute;inset:0;pointer-events:none;background:#000;opacity:0;transition:opacity .1s;z-index:9}
+.face.lid{z-index:5;transition:transform 1.1s cubic-bezier(.5,-0.3,.6,1),opacity 1.1s;cursor:default;
+ background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 1px,transparent 1px 3px),linear-gradient(160deg,#9aa5af,#6c7681 60%,#59626b)!important;
+ box-shadow:inset 0 0 0 5px #4a525a,inset 0 0 0 9px #b4bec7,inset 0 3px 0 10px rgba(255,255,255,.2);
+ -webkit-mask:linear-gradient(#000 0 0) 0 0/100% 100% no-repeat,linear-gradient(#000 0 0) 62px 64px/300px 150px no-repeat;-webkit-mask-composite:xor;
+ mask:linear-gradient(#000 0 0) 0 0/100% 100% no-repeat exclude,linear-gradient(#000 0 0) 62px 64px/300px 150px no-repeat}
+.face.lid.off{opacity:0;pointer-events:none}
+.lid .stripe{position:absolute;left:0;right:0;height:22px;background:repeating-linear-gradient(45deg,#f2c600 0 16px,#1a1a1a 16px 32px);opacity:.9}
+.lid .plate{position:absolute;right:70px;top:250px;width:330px;background:#1d1f22;color:#f2c600;font:900 16px 'Orbitron';letter-spacing:3px;padding:12px 14px;border:2px solid #f2c600;border-radius:4px;text-align:center;box-shadow:0 3px 0 rgba(0,0,0,.4)}
+.lid .plate small{display:block;font:11px 'Share Tech Mono';letter-spacing:2px;color:#d8d8d8;margin-top:6px}
+.lid .win{position:absolute;left:56px;top:58px;width:312px;height:162px;border:4px solid #3e454c;border-radius:8px;box-shadow:inset 0 0 0 2px #c9d2da;pointer-events:none}
+.lid .handle{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);width:200px;height:34px;border-radius:17px;background:linear-gradient(#cfd6dc,#7f8992);box-shadow:0 4px 0 #3e454c;display:none;cursor:pointer;font:700 12px 'Orbitron';letter-spacing:3px;color:#222;text-align:center;line-height:34px}
+.lid.free .handle{display:block;animation:hb 1s infinite}@keyframes hb{50%{box-shadow:0 4px 0 #3e454c,0 0 18px #f2c600}}
+.bolt{position:absolute;width:34px;height:34px;border-radius:50%;cursor:pointer;background:radial-gradient(circle at 40% 35%,#f4f7f9,#9aa4ad 55%,#59626b);box-shadow:0 3px 4px rgba(0,0,0,.55),inset 0 -2px 2px rgba(0,0,0,.3);transition:transform .5s,opacity .5s}
+.bolt::before,.bolt::after{content:'';position:absolute;left:8px;right:8px;top:15px;height:4px;background:#3e454c;border-radius:2px}
+.bolt::after{transform:rotate(90deg)}
+.bolt .ring{position:absolute;inset:-6px;border-radius:50%;background:conic-gradient(#f2c600 calc(var(--p,0)*1turn),transparent 0);-webkit-mask:radial-gradient(circle,transparent 19px,#000 20px);mask:radial-gradient(circle,transparent 19px,#000 20px)}
+.bolt.turn{animation:unscrew .9s linear}@keyframes unscrew{to{transform:rotate(-720deg) scale(1.15)}}
+.bolt.gone{opacity:0;transform:translateZ(60px) scale(1.4);pointer-events:none}
+.hole{position:absolute;width:20px;height:20px;border-radius:50%;background:radial-gradient(#111,#3e454c);box-shadow:inset 0 2px 3px #000}
 </style>
 <link rel="stylesheet" href="../assets/fx.css"><script defer src="../assets/fx.js"></script>
 </head>
@@ -205,7 +231,7 @@ function wireRule(w,serial){
   if(n===5){if(w[4]==='noir'&&odd)return 3;if(cnt(w,'rouge')===1&&cnt(w,'jaune')>1)return 0;if(!cnt(w,'noir'))return 1;return 0;}
   if(!cnt(w,'jaune')&&odd)return 2;if(cnt(w,'jaune')===1&&cnt(w,'blanc')>1)return 3;if(!cnt(w,'rouge'))return 5;return 3;
 }
-function fresh(){return {seed:cfg?cfg.seed:0,cut:[],pressed:[],strikes:0,ok:{w:false,s:false,c:false},end:null,left:null};}
+function fresh(){return {seed:cfg?cfg.seed:0,cut:[],pressed:[],strikes:0,ok:{w:false,s:false,c:false},end:null,left:null,screws:[0,0,0,0],lid:false};}
 function left(){if(!cfg||!cfg.start)return cfg?cfg.dur:0;if(st&&st.end)return st.left||0;return Math.max(0,cfg.dur-(Date.now()-cfg.start)/1000-(st?st.strikes*15:0));}
 function fmt(s){s=Math.ceil(s);return Math.floor(s/60)+':'+('0'+s%60).slice(-2);}
 
@@ -240,7 +266,7 @@ function mjStop(){if(!cfg)return;cfg=null;st=null;if(mc&&mc.connected){mc.publis
 /* ═════ affichage ═════ */
 function status(){
   if(!cfg)return '';
-  return '<div class="status"><div class="lcd" id="lcd">'+fmt(left())+'</div><div><div style="font-size:9px;letter-spacing:3px;color:rgba(255,255,255,.4);margin-bottom:4px">ERREURS</div><div class="strikes">'+[0,1,2].map(function(i){return '<i class="'+(st&&st.strikes>i?'on':'')+'"></i>';}).join('')+'</div></div><div style="font-size:11px;letter-spacing:2px;color:rgba(255,255,255,.55)">DÉMINEUR : <b style="color:#fff">'+(ROLE_LABELS[cfg.dem]||'?')+'</b></div></div>';
+  return '<div class="status"><div class="lcd" id="lcd">'+fmt(left())+'</div><div><div style="font-size:9px;letter-spacing:3px;color:rgba(255,255,255,.4);margin-bottom:4px">ERREURS</div><div class="strikes">'+[0,1,2].map(function(i){return '<i class="'+(st&&st.strikes>i?'on':'')+'"></i>';}).join('')+'</div></div><div style="font-size:11px;letter-spacing:2px;color:rgba(255,255,255,.55)">DÉMINEUR : <b style="color:#fff">'+(ROLE_LABELS[cfg.dem]||'?')+'</b><br>BOÎTIER : <b style="color:#fff">'+(st&&st.lid?'OUVERT':((st&&st.screws?st.screws.filter(Boolean).length:0)+'/4 VIS'))+'</b></div></div>';
 }
 function bombHtml(show){
   var lock=!amDem()?' lock':'',okW=st&&st.ok.w,okS=st&&st.ok.s,okC=st&&st.ok.c;
@@ -269,7 +295,7 @@ function manualHtml(){
 
 /* ═════ BOMBE 3D (démineur) : mallette en CSS 3D, rotation à la souris / au doigt ═════ */
 var ROT={x:-18,y:-24},BW=780,BH=500,BD=150,drag=null;
-function face(cls,w,h,tf,inner){return '<div class="face '+cls+'" style="width:'+w+'px;height:'+h+'px;left:'+(-w/2)+'px;top:'+(-h/2)+'px;transform:'+tf+'">'+inner+'</div>';}
+function face(cls,w,h,tf,inner){var n=/front/.test(cls)?'front':/lid/.test(cls)?'lid':/rotateY\(180/.test(tf)?'back':/rotateY\(90/.test(tf)?'right':/rotateY\(-90/.test(tf)?'left':/rotateX\(90/.test(tf)?'top':'bottom';return '<div data-n="'+n+'" class="face '+cls+'" style="width:'+w+'px;height:'+h+'px;left:'+(-w/2)+'px;top:'+(-h/2)+'px;transform:'+tf+'">'+inner+'</div>';}
 function screws(w,h){return [[10,10],[w-26,10],[10,h-26],[w-26,h-26]].map(function(p){return '<i class="screw" style="left:'+p[0]+'px;top:'+p[1]+'px"></i>';}).join('');}
 function bomb3dHtml(){
   var okW=st&&st.ok.w,okS=st&&st.ok.s,okC=st&&st.ok.c,lock=!amDem()?' lock':'';
@@ -278,29 +304,61 @@ function bomb3dHtml(){
   var sy='<div class="mod'+(okS?' ok':'')+'"><div class="led"></div><h3>SYMBOLES</h3><div class="syms">'+B.syms.map(function(x){var k=st?st.pressed.indexOf(x):-1;return '<div class="sym'+(k>=0?' p':'')+'" onclick="pressSym(\''+x+'\')">'+(k>=0?'<span class="n">'+(k+1)+'</span>':'')+x+'</div>';}).join('')+'</div></div>';
   var cd='<div class="mod'+(okC?' ok':'')+'"><div class="led"></div><h3>VERROU VERBAL</h3><div class="word">'+B.word+'</div><div class="entry">'+(okC?'✔':entry.replace(/./g,'•')||'&nbsp;')+'</div><div class="pad">'+['1','2','3','4','5','6','7','8','9','C','0','OK'].map(function(k){return '<button onclick="key(\''+k+'\')">'+k+'</button>';}).join('')+'</div></div>';
   var h='<div class="b3" id="b3" style="transform:rotateX('+ROT.x+'deg) rotateY('+ROT.y+'deg)">';
-  h+=face('front'+lock,BW,BH,'translateZ('+BD/2+'px)',tm+w+sy+cd);
+  h+=face('front'+lock,BW,BH,'translateZ('+BD/2+'px)',tm+w+sy+cd+'<div class="shade"></div>');
+  var sc=(st&&st.screws)||[0,0,0,0],P=[[22,22],[BW-56,22],[22,BH-56],[BW-56,BH-56]],free=sc.every(function(x){return x;});
+  if(!(st&&st.lid))h+=face('lid'+(free?' free':''),BW,BH,'translateZ('+(BD/2+8)+'px)','<div class="stripe" style="top:0"></div><div class="stripe" style="bottom:0"></div><div class="win"></div>'
+    +'<div class="plate">⚠ DISPOSITIF SCELLÉ ⚠<small>ARASAKA SEC. DIV. — LOT 77-B<br>RETIRER LES 4 VIS POUR ACCÉDER</small></div>'
+    +P.map(function(q,i){return '<i class="hole" style="left:'+(q[0]+7)+'px;top:'+(q[1]+7)+'px"></i><div class="bolt'+(sc[i]?' gone':'')+'" data-i="'+i+'" style="left:'+q[0]+'px;top:'+q[1]+'px"><i class="ring"></i></div>';}).join('')
+    +'<div class="handle" onclick="pullLid()">⇡ RETIRER LE CAPOT</div><div class="shade"></div>');
   h+=face('',BW,BH,'rotateY(180deg) translateZ('+BD/2+'px)',screws(BW,BH)+'<div class="warn"><div>⚠ NE PAS OUVRIR ⚠<br><span style="font-size:12px">PROPRIÉTÉ ARASAKA — DIV. SÉCURITÉ</span></div></div>');
   h+=face('side',BD,BH,'rotateY(90deg) translateZ('+BW/2+'px)','<div class="sticker" style="left:14px;top:40px;writing-mode:vertical-rl;transform:rotate(180deg)">N° SÉRIE · '+B.serial+'</div><i class="batt" style="left:86px;top:300px"></i><i class="batt" style="left:86px;top:380px"></i>');
   h+=face('side',BD,BH,'rotateY(-90deg) translateZ('+BW/2+'px)','<i class="port" style="left:40px;top:120px;transform:rotate(90deg)"></i><i class="port" style="left:40px;top:300px;transform:rotate(90deg)"></i>');
   h+=face('side',BW,BD,'rotateX(90deg) translateZ('+BH/2+'px)','<i class="port" style="left:60px;top:62px;width:180px;height:18px;border-radius:9px"></i><i class="port" style="right:60px;top:62px;width:180px;height:18px;border-radius:9px"></i>');
   h+=face('side',BW,BD,'rotateX(-90deg) translateZ('+BH/2+'px)','<div class="sticker" style="left:30px;top:50px;font-size:11px">LOT 77-B · NEO-PARIS</div>');
   h+='</div>';
-  var end=st&&st.end?'<div class="endbanner"><h1 style="color:'+(st.end==='ok'?'#00ff88':'#ff3030')+'">'+(st.end==='ok'?'DÉSAMORCÉE':'💥 BOUM')+'</h1></div>':'';
-  return '<div class="room" id="room"><div class="lamp"></div><div class="desk"></div><div class="rtip">GLISSE POUR TOURNER LA BOMBE · LE NUMÉRO DE SÉRIE EST SUR UN CÔTÉ</div><div class="stage" id="stage">'+h+'</div>'+end
+  var end0=0;var end=st&&st.end?'<div class="endbanner"><h1 style="color:'+(st.end==='ok'?'#00ff88':'#ff3030')+'">'+(st.end==='ok'?'DÉSAMORCÉE':'💥 BOUM')+'</h1></div>':'';
+  return '<div class="room" id="room"><div class="lamp"></div><div class="desk"></div><div class="rtip">'+(st&&st.lid?'GLISSE POUR TOURNER LA BOMBE · LE NUMÉRO DE SÉRIE EST SUR UN CÔTÉ':'MAINTIENS LE DOIGT SUR CHAQUE VIS POUR LA DÉVISSER, PUIS RETIRE LE CAPOT')+'</div><div class="stage" id="stage">'+h+'</div>'+end
     +'<div class="rhud"><button onclick="spin(0,-90)">⟲</button><button onclick="ROT={x:-18,y:-24};applyRot()">FACE AVANT</button><button onclick="spin(0,90)">⟳</button><button onclick="spin(-90,0)">⤒</button><button onclick="spin(90,0)">⤓</button></div></div>';
 }
-function applyRot(){var b=document.getElementById('b3');if(b)b.style.transform='rotateX('+ROT.x+'deg) rotateY('+ROT.y+'deg)';}
+function applyRot(){var b=document.getElementById('b3');if(!b)return;b.style.transform='rotateX('+ROT.x+'deg) rotateY('+ROT.y+'deg)';shadeFaces();}
+/* éclairage : chaque face s'assombrit selon son orientation par rapport à la lampe */
+var NORM={front:[0,0,1],lid:[0,0,1],back:[0,0,-1],right:[1,0,0],left:[-1,0,0],top:[0,-1,0],bottom:[0,1,0]};
+function shadeFaces(){
+  var ax=ROT.x*Math.PI/180,ay=ROT.y*Math.PI/180,L=[-.35,-.55,.76];
+  [].forEach.call(document.querySelectorAll('#b3 .face'),function(f){
+    var n=NORM[f.dataset.n];if(!n)return;
+    var x=n[0]*Math.cos(ay)+n[2]*Math.sin(ay),z=-n[0]*Math.sin(ay)+n[2]*Math.cos(ay),y=n[1];
+    var y2=y*Math.cos(ax)-z*Math.sin(ax),z2=y*Math.sin(ax)+z*Math.cos(ax);
+    var d=Math.max(0,x*L[0]+y2*L[1]+z2*L[2]);var sh=f.querySelector('.shade');var o=Math.max(0,.62-.7*d);
+    if(sh)sh.style.opacity=o;else{var e=document.createElement('div');e.className='shade';e.style.opacity=o;f.appendChild(e);}
+  });
+}
+var hold=null;
+function unscrewStart(el){
+  if(!amDem()||!st||st.lid)return;var i=+el.dataset.i;if(st.screws[i])return;
+  var t0=Date.now(),ring=el.querySelector('.ring');el.classList.add('turn');
+  hold={el:el,i:i,iv:setInterval(function(){var p=Math.min(1,(Date.now()-t0)/900);ring.style.setProperty('--p',p);if(Math.random()<.5)tone(300+Math.random()*120,.02,'square',.02);
+    if(p>=1){clearInterval(hold.iv);st.screws[i]=1;el.classList.add('gone');tone(1800,.05,'triangle');hold=null;
+      if(st.screws.every(function(x){return x;})){var l=document.querySelector('.face.lid');if(l)l.classList.add('free');}pubSt();}},40)};
+}
+function unscrewStop(){if(!hold)return;clearInterval(hold.iv);hold.el.classList.remove('turn');var r=hold.el.querySelector('.ring');if(r)r.style.setProperty('--p',0);hold=null;}
+function pullLid(){
+  if(!amDem()||!st.screws.every(function(x){return x;}))return;var l=document.querySelector('.face.lid');
+  tone(160,.5,'sawtooth',.06);if(l){l.style.transform='translateZ('+(BD/2+420)+'px) translateY(700px) rotateX(-75deg) rotateZ(12deg)';l.classList.add('off');}
+  setTimeout(function(){st.lid=true;pubSt();render();},1100);
+}
 function spin(dx,dy){ROT.x=Math.max(-90,Math.min(90,ROT.x+dx));ROT.y+=dy;var b=document.getElementById('b3');if(b){b.style.transition='transform .45s cubic-bezier(.2,.8,.2,1)';applyRot();setTimeout(function(){b.style.transition='';},460);}}
 function fit3d(){var r=document.getElementById('room'),sg=document.getElementById('stage');if(!r||!sg)return;var k=Math.min(r.clientWidth*.82/BW,r.clientHeight*.66/BH,1.25);sg.style.transform='scale('+k+')';}
 window.addEventListener('resize',fit3d);
 document.addEventListener('pointerdown',function(e){
   var r=document.getElementById('room');if(!r||!r.contains(e.target))return;
-  if(e.target.closest('.wire,.sym,.pad button,.rhud'))return;
+  var bt=e.target.closest('.bolt');if(bt){unscrewStart(bt);return;}
+  if(e.target.closest('.wire,.sym,.pad button,.rhud,.handle'))return;
   drag={x:e.clientX,y:e.clientY,rx:ROT.x,ry:ROT.y};try{r.setPointerCapture(e.pointerId);}catch(x){}
 });
 document.addEventListener('pointermove',function(e){if(!drag)return;ROT.y=drag.ry+(e.clientX-drag.x)*.45;ROT.x=Math.max(-90,Math.min(90,drag.rx-(e.clientY-drag.y)*.45));applyRot();});
-document.addEventListener('pointerup',function(){drag=null;});
-document.addEventListener('pointercancel',function(){drag=null;});
+document.addEventListener('pointerup',function(){drag=null;unscrewStop();});
+document.addEventListener('pointercancel',function(){drag=null;unscrewStop();});
 function render(){
   var c=document.getElementById('content');if(!c)return;var h='';document.body.classList.remove('dem3d');
   if(role==='mj'){
@@ -314,7 +372,7 @@ function render(){
   h+=status();
   if(!cfg.start&&!(st&&st.end)&&role!=='mj')h+='<div class="note" style="text-align:center;margin-bottom:12px">'+(role===cfg.dem?'Tu es le <b>démineur</b>. Tu verras la bombe, mais pas le manuel.':'Tu as le <b>manuel</b>. Guide '+ROLE_LABELS[cfg.dem]+' : il voit la bombe, pas toi.')+' Attends le signal du MJ.</div>';
   if(role==='mj'){h+=bombHtml(true)+'<h2>MANUEL (vue des équipiers)</h2>'+manualHtml();}
-  else if(role===cfg.dem&&(cfg.start||st&&st.end)){document.body.classList.add('dem3d');c.innerHTML=bomb3dHtml();fit3d();return;}
+  else if(role===cfg.dem&&(cfg.start||st&&st.end)){document.body.classList.add('dem3d');c.innerHTML=bomb3dHtml();fit3d();shadeFaces();return;}
   else h+=manualHtml();
   c.innerHTML=h;
 }
