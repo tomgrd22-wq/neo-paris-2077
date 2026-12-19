@@ -943,6 +943,13 @@ function showCnt(id){
 }
 var curVoice='spectre'; /* MJ's current speaking persona for the merged SPECTRE/Observateur contact */
 function setCurVoice(v){curVoice=v;var b1=document.getElementById('cv-spectre'),b2=document.getElementById('cv-obs');if(b1)b1.classList.toggle('on',v==='spectre');if(b2)b2.classList.toggle('on',v==='obs');}
+function npSoftSet(el,html,inpId,cid){
+  var cur=document.getElementById(inpId);
+  if(!cur||cur.dataset.cid!==cid||!el.contains(cur)){el.innerHTML=html;return;}
+  var t=document.createElement('div');t.innerHTML=html;var nk=[].slice.call(t.children),ok=[].slice.call(el.children);
+  if(nk.length!==ok.length){el.innerHTML=html;return;}
+  nk.forEach(function(n,i){var o=ok[i];if(o===cur||o.contains(cur))return;o.parentNode.replaceChild(n,o);});
+}
 function showConv(id){
   var _t=document.getElementById('conv-ta'),_v=_t&&_t.dataset.cid===id?_t.value:'',_f=_v&&document.activeElement===_t,_s=_t?_t.selectionStart:0;
   _showConv(id);
@@ -972,10 +979,10 @@ function _showConv(id){
       +'</div>';
   }
   var inpColor=(role==='mj'&&isSpectreContact)?(curVoice==='obs'?'#a0a0b0':'#bb44ff'):c.color;
-  dv.innerHTML='<div class="cnt-back" onclick="showCnt(\''+id+'\')">← '+esc(c.name)+'</div>'
+  npSoftSet(dv,'<div class="cnt-back" onclick="showCnt(\''+id+'\')">← '+esc(c.name)+'</div>'
     +'<div class="conv-area" id="conv-'+id+'">'+msgsHtml+'</div>'
     +voiceBar
-    +'<div class="chat-inp"><textarea class="chat-ta" id="conv-ta" rows="1" placeholder="'+esc(c.name)+'..." oninput="aH(this)" onkeydown="if(event.key===\'Enter\'&&!event.shiftKey){event.preventDefault();sendConvMsg(\''+id+'\',\''+sendAs+'\');}"></textarea><button class="send-btn" onclick="sendConvMsg(\''+id+'\',\''+sendAs+'\')" style="background:'+inpColor+';color:#07070f;">↑</button></div>';
+    +'<div class="chat-inp"><textarea class="chat-ta" id="conv-ta" rows="1" placeholder="'+esc(c.name)+'..." oninput="aH(this)" onkeydown="if(event.key===\'Enter\'&&!event.shiftKey){event.preventDefault();sendConvMsg(\''+id+'\',\''+sendAs+'\');}"></textarea><button class="send-btn" onclick="sendConvMsg(\''+id+'\',\''+sendAs+'\')" style="background:'+inpColor+';color:#07070f;">↑</button></div>','conv-ta',id);
   var ca=document.getElementById('conv-'+id);if(ca)ca.scrollTop=ca.scrollHeight;
 }
 function sendConvMsg(cid,from){

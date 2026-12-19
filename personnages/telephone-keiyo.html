@@ -374,6 +374,13 @@ function backToList(){
   document.getElementById('screen-conv').classList.remove('on');
   document.getElementById('screen-list').classList.add('on');
 }
+function npSoftSet(el,html,inpId,cid){
+  var cur=document.getElementById(inpId);
+  if(!cur||cur.dataset.cid!==cid||!el.contains(cur)){el.innerHTML=html;return;}
+  var t=document.createElement('div');t.innerHTML=html;var nk=[].slice.call(t.children),ok=[].slice.call(el.children);
+  if(nk.length!==ok.length){el.innerHTML=html;return;}
+  nk.forEach(function(n,i){var o=ok[i];if(o===cur||o.contains(cur))return;o.parentNode.replaceChild(n,o);});
+}
 function renderConv(id){
   var _t=document.getElementById('conv-input'),_v=_t&&_t.dataset.cid===id?_t.value:'',_f=_v&&document.activeElement===_t,_s=_t?_t.selectionStart:0;
   _renderConv(id);
@@ -387,13 +394,13 @@ function _renderConv(id){
     return '<div class="cmsg '+(mine?'me':'them')+'"><div class="cmsg-bub" style="'+(mine?'background:'+(role==='mj'?c.color:ACCENT)+';color:#07070a;':'background:rgba(255,255,255,.07);color:#fff;')+'">'+esc(m.text)+'</div><div class="cmsg-t">'+m.time+'</div></div>';
   }).join(''):'<div class="conv-empty">Aucun message pour l\'instant.</div>';
   var el=document.getElementById('screen-conv');
-  el.innerHTML='<div class="conv-head"><span class="conv-back" onclick="backToList()">←</span>'
+  npSoftSet(el,'<div class="conv-head"><span class="conv-back" onclick="backToList()">←</span>'
     +'<div class="conv-av" style="background:'+c.color+'22;color:'+c.color+';border:1px solid '+c.color+';">'+initials(c.name)+'</div>'
     +'<div><div class="conv-name" style="color:'+c.color+';">'+esc(c.name)+'</div><div class="conv-desc">'+esc(c.desc||'')+'</div></div>'
     +'<div class="conv-edit'+((role==='mj'&&!c.isPlayer)?' show':'')+'"><button onclick="openModal(\''+c.id+'\')">✎</button></div>'
     +'</div>'
     +'<div class="conv-msgs" id="conv-msgs">'+msgsHtml+'</div>'
-    +'<div class="conv-input-wrap"><textarea id="conv-input" placeholder="'+(role==='mj'&&!c.isPlayer?'Répondre en tant que '+esc(c.name)+'...':'Écrire un message...')+'" onkeydown="if(event.key===\'Enter\'&&!event.shiftKey){event.preventDefault();sendMsg(\''+c.id+'\');}" oninput="this.style.height=\'auto\';this.style.height=Math.min(this.scrollHeight,80)+\'px\';"></textarea><button class="conv-send" onclick="sendMsg(\''+c.id+'\')">➤</button></div>';
+    +'<div class="conv-input-wrap"><textarea id="conv-input" placeholder="'+(role==='mj'&&!c.isPlayer?'Répondre en tant que '+esc(c.name)+'...':'Écrire un message...')+'" onkeydown="if(event.key===\'Enter\'&&!event.shiftKey){event.preventDefault();sendMsg(\''+c.id+'\');}" oninput="this.style.height=\'auto\';this.style.height=Math.min(this.scrollHeight,80)+\'px\';"></textarea><button class="conv-send" onclick="sendMsg(\''+c.id+'\')">➤</button></div>','conv-input',id);
   var box=document.getElementById('conv-msgs');box.scrollTop=box.scrollHeight;
 }
 function sendMsg(id){
