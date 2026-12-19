@@ -648,12 +648,23 @@ function loadPlayers(){
         +'<select onchange="setPlayerRole(\''+r.id+'\',this.value)"><option value="">— aucun (choisit lui-même) —</option>'
         +Object.keys(CHARACTERS).map(function(k){return '<option value="'+k+'"'+(u.role===k?' selected':'')+'>'+CHARACTERS[k].ico+' '+CHARACTERS[k].name+'</option>';}).join('')+'</select>'
         +(u.role?'<button class="lockctrl-btn off" onclick="setViewAs(\''+u.role+'\')">👁 VOIR</button>':'')
-        +(u.approved?'':'<button class="lockctrl-btn off" onclick="approvePlayer(\''+r.id+'\')">✔ APPROUVER</button>')+'</div>';
+        +(u.approved?'':'<button class="lockctrl-btn off" onclick="approvePlayer(\''+r.id+'\')">✔ APPROUVER</button>')
+        +(u.role&&u.approved?'<button class="lockctrl-btn" style="border-color:#ff2040;color:#ff2040" onclick="kickPlayer(\''+u.role+'\',\''+esc(u.sessionCode||'')+'\',\''+esc(u.username)+'\',this)">⏏ DÉCONNECTER</button>':'')+'</div>';
     }).join('');
   }).catch(function(err){box.innerHTML='<div class="note">Liste des joueurs indisponible : '+esc(err.message||err)+'<br>Les règles Firestore doivent autoriser le MJ à lire la collection « users ».</div>';});
 }
 function setPlayerRole(uid,role){
   db.collection('users').doc(uid).update({role:role||null}).then(function(){loadPlayers();}).catch(function(err){alert('Impossible de changer le rôle : '+(err.message||err));loadPlayers();});
+}
+/* ⏏ Déconnecter un joueur : ordre MQTT écouté par toutes ses pages (assets/kick.js) */
+function kickPlayer(role,code,name,btn){
+  code=String(code||getSessionCode()||'').trim().toLowerCase().replace(/\s+/g,'_');
+  if(!code){alert('Ce joueur n\'a pas de code de session.');return;}
+  if(!confirm('Déconnecter '+name+' ('+(CHARACTERS[role]?CHARACTERS[role].name:role)+') ?'))return;
+  if(btn){btn.disabled=true;btn.textContent='⏏ ENVOI…';}
+  try{var m=mqtt.connect(LOCK_BROKER,{clientId:'kmj'+Date.now(),clean:true,connectTimeout:8000});
+    m.on('connect',function(){m.publish('spectre_kick_v1_'+code+'/'+role,JSON.stringify({t:Date.now()}),{retain:true,qos:1},function(){setTimeout(function(){m.end();},300);if(btn){btn.textContent='✔ DÉCONNECTÉ';setTimeout(function(){btn.disabled=false;btn.textContent='⏏ DÉCONNECTER';},4000);}});});
+  }catch(e){alert('Réseau indisponible');if(btn){btn.disabled=false;btn.textContent='⏏ DÉCONNECTER';}}
 }
 function approvePlayer(uid){
   db.collection('users').doc(uid).update({approved:true}).then(function(){loadPlayers();}).catch(function(err){alert('Impossible : '+(err.message||err));});
