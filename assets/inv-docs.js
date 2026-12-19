@@ -259,8 +259,8 @@
   var LSK={kiki:'kiki_inv_',fury:'fury_inv_',tamuro:'tamuro_inv_',keiyo:'keiyo_inv_',hunter:'hunter_inv_'};
   function myTopic(){return code()?INVT[WHO]+code():null;}
   function mirror(d){try{localStorage.setItem(LSK[WHO]+code(),JSON.stringify({placed:d.placed||[],w:d.gridW||10,h:d.gridH||10,cells:d.cells,displayMode:d.displayMode||'puzzle'}));}catch(e){}}
-  function addHere(item){
-    if(WHO==='kiki'&&window.invContainer&&window.invContainer!=='sac')return false;
+  function addHere(item,here){
+    if(!here&&WHO==='kiki'&&window.invContainer&&window.invContainer!=='sac')return false;
     var pl=window.invPlaced||[];if(pl.some(function(q){return q.id===item.id;}))return true;
     var gw=window.invW||10,gh=window.invH||10,cells=window.invActiveCells||new Set();
     function ok(x,y,w,h){if(x<0||y<0||x+w>gw||y+h>gh)return false;for(var cy=y;cy<y+h;cy++)for(var cx=x;cx<x+w;cx++)if(!cells.has(cx+','+cy))return false;return !pl.some(function(q){var iw=q.rotated?q.h:q.w,ih=q.rotated?q.w:q.h;return !(x+w<=q.x||x>=q.x+iw||y+h<=q.y||y>=q.y+ih);});}
@@ -278,6 +278,21 @@
       else if(d.type==='npAdd'&&d.item){setTimeout(function(){addHere(d.item);},400);}
     });
   },800);
-  hook();
+
+  /* ─── MJ : objets spéciaux à donner directement (bibliothèque) ─── */
+  var SPECIAL=[['carte','Carte d\'accès corpo','💳',1,1],['ordre','Ordre de mission','📁',2,1],['liste','Liste de cibles','📜',1,2],['shard','Datashard chiffré','💾',1,1],['puce','Puce mémoire de caméra','📼',1,1]];
+  function hookLib(){
+    var o=window.renderInvLib;if(!o||o._npd)return;
+    var w=function(){o.apply(this,arguments);if(R()!=='mj')return;var l=document.getElementById('inv-lib');if(!l||!l.parentNode)return;
+      var old=document.getElementById('npd-spec');if(old)old.remove();
+      var b=document.createElement('div');b.id='npd-spec';b.style.cssText='margin:0 0 10px;padding:8px;border:1px solid rgba(45,156,219,.4);border-radius:6px;background:rgba(45,156,219,.06)';
+      b.innerHTML='<div style="font:10px \'Share Tech Mono\',monospace;letter-spacing:2px;color:#7fd4ff;margin-bottom:6px">🗂 OBJETS SPÉCIAUX (consultables)</div>'+SPECIAL.map(function(x,i){return '<div class="inv-ie" data-i="'+i+'" style="cursor:pointer"><span class="inv-ie-ic">'+x[2]+'</span><span class="inv-ie-n">'+esc(x[1])+' <small style="opacity:.5">'+x[3]+'×'+x[4]+'</small></span></div>';}).join('')+'<div id="npd-spec-r" style="font-size:11px;margin-top:4px"></div>';
+      b.querySelectorAll('[data-i]').forEach(function(el){el.onclick=function(){var x=SPECIAL[+el.dataset.i],L=LEGACY[x[1].toLowerCase()];
+        var ok=addHere({id:'sp'+Date.now(),n:x[1],ic:x[2],img:'',w:x[3],h:x[4],col:'#2d9cdb',x:0,y:0,rotated:false,qty:1,doc:{k:x[0],t:L?L[1]:'',enc:x[0]==='shard',dec:false}},true);
+        var r=document.getElementById('npd-spec-r');if(r)r.innerHTML=ok?'<span style="color:#00ff88">✔ '+esc(x[1])+' ajouté</span>':'<span style="color:#ff5060">Inventaire plein</span>';};});
+      l.parentNode.insertBefore(b,l);};
+    w._npd=1;window.renderInvLib=w;
+  }
+  hook();hookLib();try{if(R()==='mj'&&window.renderInvLib)renderInvLib();}catch(e){}
   window.npDoc={open:openDoc,qte:startQte};
 })();
