@@ -172,6 +172,23 @@ body.dem3d .content{max-width:none;padding:0}
 .c4{position:absolute;width:110px;height:120px;border-radius:6px;background:linear-gradient(160deg,#e8dcb8,#cbbd93);box-shadow:inset 0 0 0 2px #a99a6c,0 3px 5px rgba(0,0,0,.5)}
 .c4 b{position:absolute;left:0;right:0;top:44px;height:22px;background:#1d1d1d;box-shadow:0 1px 2px #000}
 .c4 small{position:absolute;left:8px;bottom:8px;font:700 10px 'Share Tech Mono';color:#5b5032;letter-spacing:1px}
+
+/* compartiment caché (face arrière) */
+.hatch{position:absolute;width:190px;height:124px;border-radius:6px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 1px,transparent 1px 3px),linear-gradient(160deg,#8c97a1,#68727c);box-shadow:inset 0 0 0 2px #4d555d,0 0 0 1px rgba(0,0,0,.35);transform-origin:0 50%;transition:transform .9s cubic-bezier(.3,.7,.3,1);cursor:default}
+.hatch.free{cursor:pointer;box-shadow:inset 0 0 0 2px #4d555d,0 0 12px rgba(242,198,0,.6)}
+.hatch.open{transform:rotateY(-110deg);pointer-events:none}
+.hatch .tag{position:absolute;left:38px;top:46px;font:9px 'Share Tech Mono';letter-spacing:2px;color:#2e343a;opacity:.8}
+.mini{position:absolute;width:18px;height:18px;border-radius:50%;cursor:pointer;background:radial-gradient(circle at 40% 35%,#eef2f5,#8b959e 60%,#4f5860);box-shadow:0 2px 2px rgba(0,0,0,.5);transition:transform .5s,opacity .5s}
+.mini::after{content:'';position:absolute;left:4px;right:4px;top:8px;height:2px;background:#3e454c;transform:rotate(30deg)}
+.mini .ring{position:absolute;inset:-5px;border-radius:50%;background:conic-gradient(#f2c600 calc(var(--p,0)*1turn),transparent 0);-webkit-mask:radial-gradient(circle,transparent 10px,#000 11px);mask:radial-gradient(circle,transparent 10px,#000 11px)}
+.mini.turn{animation:unscrew .7s linear}.mini.gone{opacity:0;transform:scale(1.6);pointer-events:none}
+.cavity{position:absolute;width:190px;height:124px;border-radius:6px;background:radial-gradient(ellipse at 50% 40%,#2a2f34,#0d0f11);box-shadow:inset 0 6px 14px #000}
+.secret{position:absolute;left:30px;top:26px;width:130px;height:72px;border-radius:4px;cursor:pointer;background:linear-gradient(135deg,#1c3b52,#0b1c28);border:2px solid #2d6c94;box-shadow:0 0 14px rgba(0,180,255,.45);display:flex;align-items:center;justify-content:center;flex-direction:column;color:#7fd4ff;font:700 10px 'Share Tech Mono';letter-spacing:2px;text-align:center;animation:hb 1.4s infinite}
+.secret b{font-size:22px}
+.secret.taken{display:none}
+.sec-card{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;width:min(460px,92vw);background:#efe9d8;color:#1a1a1a;border-radius:8px;padding:22px;box-shadow:0 30px 80px rgba(0,0,0,.8);font-family:'Share Tech Mono',monospace}
+.sec-card h4{font:900 15px 'Orbitron';letter-spacing:2px;margin-bottom:8px}.sec-card p{font-size:13px;line-height:1.7;white-space:pre-wrap}
+.sec-card button{margin-top:12px;background:#1a1a1a;color:#efe9d8;border:0;border-radius:4px;padding:8px 14px;font-family:inherit;cursor:pointer}
 </style>
 <link rel="stylesheet" href="../assets/fx.css"><script defer src="../assets/fx.js"></script>
 </head>
@@ -261,7 +278,14 @@ function wireRule(w,serial){
   if(n===5){if(w[4]==='noir'&&odd)return 3;if(cnt(w,'rouge')===1&&cnt(w,'jaune')>1)return 0;if(!cnt(w,'noir'))return 1;return 0;}
   if(!cnt(w,'jaune')&&odd)return 2;if(cnt(w,'jaune')===1&&cnt(w,'blanc')>1)return 3;if(!cnt(w,'rouge'))return 5;return 3;
 }
-function fresh(){return {seed:cfg?cfg.seed:0,cut:[],pressed:[],strikes:0,ok:{w:false,s:false,c:false},end:null,left:null,screws:[0,0,0,0],lid:false};}
+var SECRETS=[
+ ['Datashard chiffré','Registre des virements : 40 000 eb versés par un intermédiaire d\'Arasaka au poseur de la bombe. Signature numérique d\'Oni Makai.'],
+ ['Ordre de mission','« Éliminer les témoins du Cabaret Fantôme. Ne laisser aucune trace. » — tamponné SÉCURITÉ ARASAKA, division 7.'],
+ ['Puce mémoire de caméra','Les dernières images de la caméra du hall : on y voit clairement le visage de la personne qui a déposé la bombe.'],
+ ['Carte d\'accès corpo','Badge magnétique au nom d\'un cadre d\'Arasaka — accès niveau 3 au siège de Neo-Paris.'],
+ ['Liste de cibles','Une liste de noms griffonnée : les noms de l\'équipe… et une adresse que vous connaissez bien.']
+];
+function fresh(){return {seed:cfg?cfg.seed:0,cut:[],pressed:[],strikes:0,ok:{w:false,s:false,c:false},end:null,left:null,screws:[0,0,0,0],lid:false,hs:[0,0],hOpen:false,taken:false};}
 function left(){if(!cfg||!cfg.start)return cfg?cfg.dur:0;if(st&&st.end)return st.left||0;return Math.max(0,cfg.dur-(Date.now()-cfg.start)/1000-(st?st.strikes*15:0));}
 function fmt(s){s=Math.ceil(s);return Math.floor(s/60)+':'+('0'+s%60).slice(-2);}
 
@@ -289,7 +313,9 @@ function tick(){
 function mjNew(){
   var dem=document.getElementById('mj-dem').value,dur=+document.getElementById('mj-dur').value;
   var helpers=[].slice.call(document.querySelectorAll('.mj-help:checked')).map(function(x){return x.value;}).filter(function(r){return r!==dem;});
-  var seed=Math.floor(Math.random()*1e9);cfg={seed:seed,dem:dem,dur:dur,start:0,helpers:helpers,assign:assignMods(helpers,seed)};B=bomb(cfg.seed);M=manualData(cfg.seed);st=fresh();entry='';pubCfg();pubSt();render();
+  var seed=Math.floor(Math.random()*1e9),sec=null;
+  if(document.getElementById('mj-sec').checked){var n=document.getElementById('mj-sec-n').value.trim(),t=document.getElementById('mj-sec-t').value.trim();if(!n||!t){var o=SECRETS[Math.floor(Math.random()*SECRETS.length)];n=n||o[0];t=t||o[1];}sec={n:n,t:t};}
+  cfg={seed:seed,dem:dem,dur:dur,start:0,helpers:helpers,assign:assignMods(helpers,seed),secret:sec};B=bomb(cfg.seed);M=manualData(cfg.seed);st=fresh();entry='';pubCfg();pubSt();render();
 }
 function mjStart(){if(!cfg)return;cfg.start=Date.now();st=fresh();pubCfg();pubSt();render();}
 function mjStop(){if(!cfg)return;cfg=null;st=null;if(mc&&mc.connected){mc.publish(topic+'/cfg','',{retain:true});mc.publish(topic+'/st','',{retain:true});}render();}
@@ -297,7 +323,7 @@ function mjStop(){if(!cfg)return;cfg=null;st=null;if(mc&&mc.connected){mc.publis
 /* ═════ affichage ═════ */
 function status(){
   if(!cfg)return '';
-  return '<div class="status"><div class="lcd" id="lcd">'+fmt(left())+'</div><div><div style="font-size:9px;letter-spacing:3px;color:rgba(255,255,255,.4);margin-bottom:4px">ERREURS</div><div class="strikes">'+[0,1,2].map(function(i){return '<i class="'+(st&&st.strikes>i?'on':'')+'"></i>';}).join('')+'</div></div><div style="font-size:11px;letter-spacing:2px;color:rgba(255,255,255,.55)">DÉMINEUR : <b style="color:#fff">'+(ROLE_LABELS[cfg.dem]||'?')+'</b><br>BOÎTIER : <b style="color:#fff">'+(st&&st.lid?'OUVERT':((st&&st.screws?st.screws.filter(Boolean).length:0)+'/4 VIS'))+'</b></div></div>';
+  return '<div class="status"><div class="lcd" id="lcd">'+fmt(left())+'</div><div><div style="font-size:9px;letter-spacing:3px;color:rgba(255,255,255,.4);margin-bottom:4px">ERREURS</div><div class="strikes">'+[0,1,2].map(function(i){return '<i class="'+(st&&st.strikes>i?'on':'')+'"></i>';}).join('')+'</div></div><div style="font-size:11px;letter-spacing:2px;color:rgba(255,255,255,.55)">DÉMINEUR : <b style="color:#fff">'+(ROLE_LABELS[cfg.dem]||'?')+'</b><br>BOÎTIER : <b style="color:#fff">'+(st&&st.lid?'OUVERT':((st&&st.screws?st.screws.filter(Boolean).length:0)+'/4 VIS'))+'</b>'+(cfg.secret&&role==='mj'?'<br>CACHETTE : <b style="color:#fff">'+(st&&st.taken?'OBJET RÉCUPÉRÉ':st&&st.hOpen?'OUVERTE':((st&&st.hs?st.hs.filter(Boolean).length:0)+'/2 VIS'))+'</b>':'')+'</div></div>';
 }
 function bombHtml(show){
   var lock=!amDem()?' lock':'',okW=st&&st.ok.w,okS=st&&st.ok.s,okC=st&&st.ok.c;
@@ -375,7 +401,9 @@ function bomb3dHtml(){
     +'<div class="plate">⚠ DISPOSITIF SCELLÉ ⚠<small>ARASAKA SEC. DIV. — LOT 77-B<br>RETIRER LES 4 VIS POUR ACCÉDER</small></div>'
     +P.map(function(q,i){return '<i class="hole" style="left:'+(q[0]+7)+'px;top:'+(q[1]+7)+'px"></i><div class="bolt'+(sc[i]?' gone':'')+'" data-i="'+i+'" style="left:'+q[0]+'px;top:'+q[1]+'px"><i class="ring"></i></div>';}).join('')
     +'<div class="handle">⇢ FAIS GLISSER LE CAPOT</div><div class="shade"></div>');
-  h+=face('',BW,BH,'rotateY(180deg) translateZ('+BD/2+'px)',screws(BW,BH)+'<div class="warn"><div>⚠ NE PAS OUVRIR ⚠<br><span style="font-size:12px">PROPRIÉTÉ ARASAKA — DIV. SÉCURITÉ</span></div></div>');
+  var hx=BW-240,hy=BH-170,hs=(st&&st.hs)||[0,0],hfree=hs[0]&&hs[1];
+  var hatch=(cfg&&cfg.secret)?'<div class="cavity" style="left:'+hx+'px;top:'+hy+'px">'+(st&&st.taken?'':'<div class="secret" onclick="takeSecret()"><b>◧</b>'+esc(cfg.secret.n).toUpperCase()+'</div>')+'</div><div class="hatch'+(hfree?' free':'')+(st&&st.hOpen?' open':'')+'" style="left:'+hx+'px;top:'+hy+'px" onclick="openHatch()"><span class="tag">MAINT. 04-B</span>'+[[8,8],[164,98]].map(function(q,i){return '<div class="mini'+(hs[i]?' gone':'')+'" data-k="h" data-i="'+i+'" style="left:'+q[0]+'px;top:'+q[1]+'px"><i class="ring"></i></div>';}).join('')+'</div>':'';
+  h+=face('',BW,BH,'rotateY(180deg) translateZ('+BD/2+'px)',screws(BW,BH)+hatch+'<div class="warn"><div>⚠ NE PAS OUVRIR ⚠<br><span style="font-size:12px">PROPRIÉTÉ ARASAKA — DIV. SÉCURITÉ</span></div></div>');
   h+=face('side',BD,BH,'rotateY(90deg) translateZ('+BW/2+'px)','<div class="sticker" style="left:14px;top:40px;writing-mode:vertical-rl;transform:rotate(180deg)">N° SÉRIE · '+B.serial+'</div><i class="batt" style="left:86px;top:300px"></i><i class="batt" style="left:86px;top:380px"></i>');
   h+=face('side',BD,BH,'rotateY(-90deg) translateZ('+BW/2+'px)','<div class="c4" style="left:20px;top:40px"><b></b><small>C4 · 1.2kg</small></div><div class="c4" style="left:20px;top:190px"><b></b><small>C4 · 1.2kg</small></div><div class="c4" style="left:20px;top:340px"><b></b><small>C4 · 1.2kg</small></div>');
   h+=face('side',BW,BD,'rotateX(90deg) translateZ('+BH/2+'px)','<i class="port" style="left:60px;top:62px;width:180px;height:18px;border-radius:9px"></i><i class="port" style="right:60px;top:62px;width:180px;height:18px;border-radius:9px"></i>');
@@ -400,13 +428,17 @@ function shadeFaces(){
 }
 var hold=null;
 function unscrewStart(el){
-  if(!amDem()||!st||st.lid)return;var i=+el.dataset.i;if(st.screws[i])return;
+  var H=el.dataset.k==='h';if(!amDem()||!st)return;var arr=H?st.hs:st.screws;if(!H&&st.lid)return;var i=+el.dataset.i;if(arr[i])return;var dur=H?700:900;
   var t0=Date.now(),ring=el.querySelector('.ring');el.classList.add('turn');
-  hold={el:el,i:i,iv:setInterval(function(){var p=Math.min(1,(Date.now()-t0)/900);ring.style.setProperty('--p',p);if(Math.random()<.5)tone(300+Math.random()*120,.02,'square',.02);
-    if(p>=1){clearInterval(hold.iv);st.screws[i]=1;el.classList.add('gone');tone(1800,.05,'triangle');hold=null;
-      if(st.screws.every(function(x){return x;})){var l=document.querySelector('.face.lid');if(l)l.classList.add('free');}pubSt();}},40)};
+  hold={el:el,i:i,iv:setInterval(function(){var p=Math.min(1,(Date.now()-t0)/dur);ring.style.setProperty('--p',p);if(Math.random()<.5)tone(300+Math.random()*120,.02,'square',.02);
+    if(p>=1){clearInterval(hold.iv);arr[i]=1;el.classList.add('gone');tone(1800,.05,'triangle');hold=null;
+      if(!H&&st.screws.every(function(x){return x;})){var l=document.querySelector('.face.lid');if(l)l.classList.add('free');}
+      if(H&&st.hs.every(function(x){return x;})){var hh=document.querySelector('.hatch');if(hh)hh.classList.add('free');}pubSt();}},40)};
 }
 function unscrewStop(){if(!hold)return;clearInterval(hold.iv);hold.el.classList.remove('turn');var r=hold.el.querySelector('.ring');if(r)r.style.setProperty('--p',0);hold=null;}
+function openHatch(){if(!amDem()||!st.hs.every(function(x){return x;})||st.hOpen)return;st.hOpen=true;tone(420,.2,'triangle');var hh=document.querySelector('.hatch');if(hh)hh.classList.add('open');pubSt();}
+function takeSecret(){if(!amDem()||st.taken)return;st.taken=true;ding();pubSt();render();showSecret();}
+function showSecret(){var d=document.createElement('div');d.className='sec-card';d.innerHTML='<h4>◧ '+esc(cfg.secret.n).toUpperCase()+'</h4><div style="font-size:10px;letter-spacing:2px;color:#b00;margin-bottom:8px">CACHÉ DANS LA BOMBE POUR DISPARAÎTRE AVEC ELLE</div><p>'+esc(cfg.secret.t)+'</p><button onclick="this.parentNode.remove()">RANGER DANS MA POCHE</button>';document.body.appendChild(d);if(window.NPTools)NPTools.event('a trouvé un objet caché dans la bombe : '+cfg.secret.n);}
 var lidDrag=null;
 function lidBase(){return 'translateZ('+(BD/2+8)+'px)';}
 function dropLid(dx,dy){
@@ -419,9 +451,9 @@ function fit3d(){var r=document.getElementById('room'),sg=document.getElementByI
 window.addEventListener('resize',fit3d);
 document.addEventListener('pointerdown',function(e){
   var r=document.getElementById('room');if(!r||!r.contains(e.target))return;
-  var bt=e.target.closest('.bolt');if(bt){unscrewStart(bt);return;}
+  var bt=e.target.closest('.bolt,.mini');if(bt){unscrewStart(bt);return;}
   var ld=e.target.closest('.face.lid.free');if(ld&&amDem()){var k=(document.getElementById('stage').getBoundingClientRect().width||1);lidDrag={el:ld,x:e.clientX,y:e.clientY,dx:0,dy:0,k:+(document.getElementById('stage').style.transform.replace(/[^0-9.]/g,''))||1};ld.style.transition='none';try{r.setPointerCapture(e.pointerId);}catch(x){}return;}
-  if(e.target.closest('.wire,.wires .hit,.sym,.pad button,.rhud'))return;
+  if(e.target.closest('.wire,.wires .hit,.sym,.pad button,.rhud,.hatch.free,.secret'))return;
   drag={x:e.clientX,y:e.clientY,rx:ROT.x,ry:ROT.y};try{r.setPointerCapture(e.pointerId);}catch(x){}
 });
 document.addEventListener('pointermove',function(e){if(lidDrag){var cy=Math.cos(ROT.y*Math.PI/180)||1;lidDrag.dx=(e.clientX-lidDrag.x)/lidDrag.k/Math.max(.35,Math.abs(cy))*(cy<0?-1:1);lidDrag.dy=(e.clientY-lidDrag.y)/lidDrag.k;lidDrag.el.style.transform=lidBase()+' translate('+lidDrag.dx+'px,'+lidDrag.dy+'px)';if(Math.hypot(lidDrag.dx,lidDrag.dy)>BW*.42){var d=lidDrag;lidDrag=null;dropLid(d.dx,d.dy);}return;}
@@ -434,10 +466,12 @@ function render(){
     h+='<div class="mj"><b style="letter-spacing:2px">CONTRÔLE MJ</b><br>Démineur : <select id="mj-dem">'+Object.keys(ROLE_LABELS).map(function(k){return '<option value="'+k+'"'+(cfg&&cfg.dem===k?' selected':'')+'>'+ROLE_LABELS[k]+'</option>';}).join('')+'</select>'
       +' Temps : <select id="mj-dur">'+[[180,'3 min'],[300,'5 min'],[480,'8 min']].map(function(o){return '<option value="'+o[0]+'"'+(cfg&&cfg.dur===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select><br>'
       +'Équipiers présents : '+Object.keys(ROLE_LABELS).map(function(k){return '<label style="margin-right:8px;font-size:12px"><input type="checkbox" class="mj-help" value="'+k+'" '+(!cfg||!cfg.helpers||cfg.helpers.indexOf(k)>=0||cfg.dem===k?'checked':'')+'> '+ROLE_LABELS[k]+'</label>';}).join('')+'<br>'
+      +'<div style="margin:6px 0"><label style="font-size:12px"><input type="checkbox" id="mj-sec" '+(!cfg||cfg.secret?'checked':'')+'> Compartiment caché au dos (2 petites vis)</label><br><select id="mj-sec-pick" onchange="var o=SECRETS[this.value];if(o){document.getElementById(\'mj-sec-n\').value=o[0];document.getElementById(\'mj-sec-t\').value=o[1];}"><option value="">— objet au choix —</option>'+SECRETS.map(function(o,i){return '<option value="'+i+'">'+o[0]+'</option>';}).join('')+'</select> <input id="mj-sec-n" placeholder="Objet (ex : Datashard chiffré)" value="'+esc(cfg&&cfg.secret?cfg.secret.n:'')+'" style="background:#151518;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:7px;width:220px"><br><textarea id="mj-sec-t" placeholder="Ce que le démineur découvre (laisse vide = objet tiré au hasard)" style="width:100%;margin-top:4px;background:#151518;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:7px;height:54px">'+esc(cfg&&cfg.secret?cfg.secret.t:'')+'</textarea></div>'
       +'<button onclick="mjNew()">🎲 NOUVELLE BOMBE</button><button class="go" onclick="mjStart()" '+(cfg&&!cfg.start?'':'disabled')+'>▶ DÉCLENCHER LE COMPTE À REBOURS</button><button onclick="mjStop()">✕ ARRÊTER</button>'
       +'<div class="note" style="margin-top:6px">Le démineur voit la bombe. Chaque équipier reçoit au hasard la fiche d\'<b>un</b> module : ils le guident à tour de rôle.</div></div>';
   }
   if(!cfg){h+='<div class="big"><h1 style="color:#ff4040">EN ATTENTE</h1><div class="note">Le MJ prépare un colis piégé…</div></div>';c.innerHTML=h;return;}
+  if(st&&st.end&&cfg.secret)h+='<div class="note" style="text-align:center;margin-bottom:6px;color:'+(st.taken?'#7fd4ff':'#ff8080')+'">'+(st.taken?'◧ '+esc(ROLE_LABELS[cfg.dem])+' a récupéré un objet caché dans la bombe : <b>'+esc(cfg.secret.n)+'</b> — '+esc(cfg.secret.t):(st.end==='boom'?'Quelque chose était caché dans la bombe… il a été détruit avec elle.':'Personne n\'a remarqué la cachette au dos de la bombe.'))+'</div>';
   if(st&&st.end){h+='<div class="big"><h1 style="color:'+(st.end==='ok'?'#00ff88':'#ff3030')+'">'+(st.end==='ok'?'BOMBE DÉSAMORCÉE':'💥 BOUM')+'</h1><div class="note">'+(st.end==='ok'?'Temps restant : '+fmt(st.left)+' · erreurs : '+st.strikes:'La bombe a explosé. Le MJ décide des dégâts.')+'</div></div>';}
   h+=status();
   if(!cfg.start&&!(st&&st.end)&&role!=='mj')h+='<div class="note" style="text-align:center;margin-bottom:12px">'+(role===cfg.dem?'Tu es le <b>démineur</b>. Tu verras la bombe, mais pas le manuel.':'Tu as la fiche <b>'+(myMods().map(function(x){return MODN[x];}).join(' + ')||'—')+'</b>. Guide '+ROLE_LABELS[cfg.dem]+' sur ce module : il voit la bombe, pas toi.')+' Attends le signal du MJ.</div>';
