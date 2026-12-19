@@ -17,6 +17,7 @@ var GAMES={
   netrunner:{label:'Net-Runner',ico:'🕹',unit:' pts',low:false,url:BASE+'jeux/net-runner.html',hint:'score'},
   space:{label:'Space Raid',ico:'🚀',unit:' pts',low:false,url:BASE+'jeux/space-raid.html',hint:'ennemis détruits, vagues survivées'},
   runner:{label:'Neon Run',ico:'🏃',unit:' s',low:false,url:BASE+'jeux/runner.html',hint:'temps tenu sans toucher d\'obstacle'},
+  chrome:{label:'Chrome Rush',ico:'🤖',unit:' pts',low:false,url:BASE+'jeux/chrome-rush.html',hint:'score (puces, ennemis, temps restant)'},
   dodge:{label:'Pluie de données',ico:'☔',unit:' s',low:false,url:BASE+'jeux/dodge.html',hint:'temps tenu sans être touché'}
 };
 var RANK_POINTS=[5,3,2,1,1,1];
