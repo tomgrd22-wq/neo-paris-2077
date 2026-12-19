@@ -63,7 +63,7 @@
   <canvas id="c" width="640" height="220"></canvas>
   <div class="overlay on" id="ov-start">
     <h2 style="color:#ff33cc">NEON RUN</h2>
-    <p>ESPACE ou ↑ : sauter par-dessus les caisses.<br>↓ : se baisser pour passer sous les drones.<br>Sur mobile, touche l'écran ou les boutons.</p>
+    <p>ESPACE ou ↑ : sauter par-dessus les caisses — appuie une 2e fois en l'air pour un <b>double saut</b>.<br>↓ : se baisser pour passer sous les drones.<br>Sur mobile, touche l'écran ou les boutons.</p>
     <p id="cur-cfg" style="color:#00ccff"></p>
     <div class="row"><button class="btn" id="b-start">COURIR</button><button class="btn y" id="b-dlc">🛒 DLC</button></div>
   </div>
@@ -123,6 +123,7 @@ var ACHS=[
  ['t30','🏃','Runner confirmé','Tenir 30 s.',25,function(){return [R.t||0,30];}],
  ['t60','🔥','Légende de la rue','Tenir 60 s.',60,function(){return [R.t||0,60];}],
  ['t120','⚡','Inarrêtable','Tenir 120 s.',150,function(){return [R.t||0,120];}],
+ ['dj','🌀','Voltige','Faire 15 doubles sauts en une course.',25,function(){return [R.dj||0,15];}],
  ['coins10','🫳','Pickpocket','Ramasser 10 puces en une course.',30,function(){return [R.coins||0,10];}],
  ['limbo','🪩','Limbo','Passer sous 10 drones, lanternes ou lasers en une course.',30,function(){return [R.under||0,10];}],
  ['ascete','🧘','Ascète','Tenir 30 s sans ramasser une seule puce.',40,function(){return [R.coins?0:(R.t||0),30];}],
@@ -159,7 +160,8 @@ function reset(){
 }
 function jump(){
   if(!running)return;
-  if(p.onGround){p.vy=-JUMP;p.onGround=false;ST.jumps++;}
+  if(p.onGround){p.vy=-JUMP;p.onGround=false;p.dj=true;ST.jumps++;}
+  else if(p.dj){p.vy=-JUMP*0.82;p.dj=false;ST.jumps++;R.dj=(R.dj||0)+1;p.flip=0.0001;}
 }
 function spawn(){
   var last=obs.length?obs[obs.length-1].x:0;
@@ -183,7 +185,7 @@ function hit(){
   for(var i=0;i<obs.length;i++){
     var o=obs[i];
     if(o.k==='pit'){if(p.onGround&&p.x+18>o.x+6&&p.x+6<o.x+o.w-6)return true;continue;}
-    var ext=(o.k==='drone'||o.k==='lantern'||o.k==='laser')?70:0; /* le drone est relié au plafond par un faisceau : impossible de sauter par-dessus */
+    var ext=(o.k==='drone'||o.k==='lantern'||o.k==='laser')?o.y+2:0; /* le drone est relié au plafond par un faisceau : impossible de sauter par-dessus */
     var b={x:o.x+3,y:o.y+2-ext,w:o.w-6,h:o.h-4+ext};
     if(a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y)return true;
   }
@@ -201,7 +203,9 @@ function update(dt){
   scroll+=speed*dt;
   p.vy+=GRAV*dt*(p.duck&&!p.onGround?2.2:1);
   p.y+=p.vy*dt;
-  if(p.y>=GY){p.y=GY;p.vy=0;p.onGround=true;}
+  if(p.y>=GY){p.y=GY;p.vy=0;p.onGround=true;p.dj=false;}
+  if(p.y<48){p.y=48;if(p.vy<0)p.vy=0;} /* plafond : impossible de passer par-dessus les faisceaux */
+  if(p.flip){p.flip+=dt*14;if(p.flip>6.28)p.flip=0;}
   p.run+=dt*speed/22;
   obs.forEach(function(o){o.x-=speed*dt;if(!o.passed&&o.x+o.w<p.x){o.passed=1;if(o.k==='drone'||o.k==='lantern'||o.k==='laser')R.under++;}});
   R.t=t;if(Math.floor((t-dt)*2)<Math.floor(t*2))checkAch();
@@ -252,15 +256,15 @@ function draw(){
     if(o.k==='pit'){ctx.fillStyle='#000';ctx.fillRect(o.x,GY-1,o.w,H-GY+1);ctx.fillStyle=z.gr;ctx.beginPath();ctx.moveTo(o.x,GY);ctx.lineTo(o.x+8,H);ctx.lineTo(o.x,H);ctx.fill();ctx.beginPath();ctx.moveTo(o.x+o.w,GY);ctx.lineTo(o.x+o.w-8,H);ctx.lineTo(o.x+o.w,H);ctx.fill();ctx.strokeStyle='#ffaa00';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(o.x,GY);ctx.lineTo(o.x-1,GY+12);ctx.moveTo(o.x+o.w,GY);ctx.lineTo(o.x+o.w+1,GY+12);ctx.stroke();return;}
     if(o.k==='rock'){ctx.fillStyle='#5a3a24';ctx.beginPath();ctx.moveTo(o.x,GY);ctx.lineTo(o.x+4,o.y+6);ctx.lineTo(o.x+o.w*.45,o.y);ctx.lineTo(o.x+o.w-3,o.y+8);ctx.lineTo(o.x+o.w,GY);ctx.fill();ctx.strokeStyle='#ffaa00';ctx.lineWidth=1.5;ctx.stroke();return;}
     if(o.k==='stall'){ctx.fillStyle='#2a1208';ctx.fillRect(o.x,o.y+8,o.w,o.h-8);ctx.fillStyle='#ff7a00';for(var sx=o.x;sx<o.x+o.w;sx+=11){ctx.fillStyle=((sx-o.x)/11)%2?'#ff7a00':'#fff1d6';ctx.fillRect(sx,o.y,11,9);}ctx.strokeStyle='#ff7a00';ctx.lineWidth=1.5;ctx.strokeRect(o.x+.5,o.y+8.5,o.w-1,o.h-9);return;}
-    if(o.k==='lantern'){var sw=Math.sin(scroll/40+o.ph)*3;ctx.strokeStyle='rgba(255,180,90,.6)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(o.x+o.w/2,o.y-70);ctx.lineTo(o.x+o.w/2+sw,o.y);ctx.stroke();ctx.fillStyle='#d1201f';ctx.shadowColor='#ff5a1f';ctx.shadowBlur=14;ctx.beginPath();ctx.ellipse(o.x+o.w/2+sw,o.y+7,15,10,0,0,7);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#ffcf5a';ctx.beginPath();ctx.moveTo(o.x+o.w/2+sw-15,o.y+7);ctx.lineTo(o.x+o.w/2+sw+15,o.y+7);ctx.stroke();return;}
-    if(o.k==='laser'){ctx.fillStyle='#333a44';ctx.fillRect(o.x+4,o.y-72,10,8);ctx.fillRect(o.x+4,o.y+10,10,6);var fl=.6+Math.random()*.4;ctx.strokeStyle='rgba(255,32,64,'+fl+')';ctx.lineWidth=4;ctx.shadowColor='#ff2040';ctx.shadowBlur=12;ctx.beginPath();ctx.moveTo(o.x+9,o.y-64);ctx.lineTo(o.x+9,o.y+10);ctx.stroke();ctx.shadowBlur=0;return;}
+    if(o.k==='lantern'){var sw=Math.sin(scroll/40+o.ph)*3;ctx.strokeStyle='rgba(255,180,90,.6)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(o.x+o.w/2,0);ctx.lineTo(o.x+o.w/2+sw,o.y);ctx.stroke();ctx.fillStyle='#d1201f';ctx.shadowColor='#ff5a1f';ctx.shadowBlur=14;ctx.beginPath();ctx.ellipse(o.x+o.w/2+sw,o.y+7,15,10,0,0,7);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#ffcf5a';ctx.beginPath();ctx.moveTo(o.x+o.w/2+sw-15,o.y+7);ctx.lineTo(o.x+o.w/2+sw+15,o.y+7);ctx.stroke();return;}
+    if(o.k==='laser'){ctx.fillStyle='#333a44';ctx.fillRect(o.x+4,0,10,8);ctx.fillRect(o.x+4,o.y+10,10,6);var fl=.6+Math.random()*.4;ctx.strokeStyle='rgba(255,32,64,'+fl+')';ctx.lineWidth=4;ctx.shadowColor='#ff2040';ctx.shadowBlur=12;ctx.beginPath();ctx.moveTo(o.x+9,8);ctx.lineTo(o.x+9,o.y+10);ctx.stroke();ctx.shadowBlur=0;return;}
     if(o.k==='bob'){ctx.fillStyle='#1a0b10';ctx.fillRect(o.x,o.y,o.w,o.h);ctx.strokeStyle='#ff2040';ctx.lineWidth=2;ctx.shadowColor='#ff2040';ctx.shadowBlur=8;ctx.strokeRect(o.x+1,o.y+1,o.w-2,o.h-2);ctx.shadowBlur=0;ctx.fillStyle='#fff';ctx.fillRect(o.x+o.w/2-2,o.y+4,4,4);ctx.strokeStyle='rgba(255,32,64,.3)';ctx.setLineDash([2,4]);ctx.beginPath();ctx.moveTo(o.x+o.w/2,GY-60);ctx.lineTo(o.x+o.w/2,GY-16);ctx.stroke();ctx.setLineDash([]);return;}
     if(o.k==='crate'){
       ctx.fillStyle='#2a0a14';ctx.fillRect(o.x,o.y,o.w,o.h);
       ctx.strokeStyle='#ff2040';ctx.lineWidth=2;ctx.shadowColor='#ff2040';ctx.shadowBlur=8;ctx.strokeRect(o.x+1,o.y+1,o.w-2,o.h-2);ctx.shadowBlur=0;
       ctx.beginPath();ctx.moveTo(o.x+2,o.y+2);ctx.lineTo(o.x+o.w-2,o.y+o.h-2);ctx.stroke();
     } else {
-      ctx.strokeStyle='rgba(0,204,255,.55)';ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(o.x+o.w/2,o.y-70);ctx.lineTo(o.x+o.w/2,o.y);ctx.stroke();ctx.setLineDash([]);
+      ctx.strokeStyle='rgba(0,204,255,.55)';ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(o.x+o.w/2,0);ctx.lineTo(o.x+o.w/2,o.y);ctx.stroke();ctx.setLineDash([]);
       ctx.fillStyle='#0a1a2a';ctx.fillRect(o.x,o.y,o.w,o.h);
       ctx.strokeStyle='#00ccff';ctx.lineWidth=2;ctx.shadowColor='#00ccff';ctx.shadowBlur=8;ctx.strokeRect(o.x+1,o.y+1,o.w-2,o.h-2);ctx.shadowBlur=0;
       ctx.fillStyle='#ff2040';ctx.fillRect(o.x+o.w/2-3,o.y+4,6,6);
@@ -274,6 +278,7 @@ function draw(){
   var sk=SK(),ph=p.duck&&p.onGround?20:40,top=p.y-ph;
   if(sk.trail)trail.forEach(function(q,i){var a=(i+1)/trail.length*.35,h=q.d?20:40,dx=(trail.length-i)*6;ctx.fillStyle=sk.trail+a+')';ctx.fillRect(q.x+4-dx,q.y-h+(h===40?10:6),16,h-(h===40?20:12));if(sk.glitch&&i%3===0){ctx.fillRect(q.x-dx+Math.random()*8,q.y-h+Math.random()*h,14,2);}});
   if(sk.band&&ph===40){var bw=Math.sin(scroll/12)*3;ctx.fillStyle='#ff5a00';ctx.fillRect(p.x-10,top+3+bw,14,3);ctx.fillRect(p.x-16,top+5-bw,8,2);}
+  if(p.flip){ctx.strokeStyle=sk.c;ctx.globalAlpha=Math.max(0,1-p.flip/3);ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(p.x+12,p.y+2,8+p.flip*4,3+p.flip,0,0,7);ctx.stroke();ctx.globalAlpha=1;}
   if(sk.ghost)ctx.globalAlpha=.65;
   var col=sk.c;if(sk.chrome){var cg=ctx.createLinearGradient(p.x,top,p.x+24,p.y);var sh=(scroll/80)%1;cg.addColorStop(0,'#7d8593');cg.addColorStop(Math.max(0,sh-.1),'#b9c0cc');cg.addColorStop(sh,'#ffffff');cg.addColorStop(Math.min(1,sh+.1),'#9aa2ae');cg.addColorStop(1,'#5f6672');col=cg;}
   ctx.shadowColor=sk.c;ctx.shadowBlur=10;
