@@ -79,7 +79,7 @@ h2{font-family:'Orbitron';font-size:12px;letter-spacing:3px;color:#ff6a6a;margin
 /* ═══ VUE 3D DU DÉMINEUR ═══ */
 body.dem3d{background:#0b0a0a}
 body.dem3d .content{max-width:none;padding:0}
-.room{position:relative;height:calc(100vh - 46px);min-height:520px;overflow:hidden;touch-action:none;cursor:grab;
+.room{-webkit-user-select:none;user-select:none;position:relative;height:calc(100vh - 46px);min-height:520px;overflow:hidden;touch-action:none;cursor:grab;
  background:radial-gradient(ellipse at 30% 8%,rgba(255,240,200,.22),transparent 38%),
   linear-gradient(transparent 62%,rgba(0,0,0,.0) 62%),
   repeating-linear-gradient(0deg,#1d1b1a 0 34px,#141312 34px 36px),#151413}
@@ -134,7 +134,7 @@ body.dem3d .content{max-width:none;padding:0}
 .lid .plate small{display:block;font:11px 'Share Tech Mono';letter-spacing:2px;color:#d8d8d8;margin-top:6px}
 .lid .win{position:absolute;left:56px;top:58px;width:312px;height:162px;border:4px solid #3e454c;border-radius:8px;box-shadow:inset 0 0 0 2px #c9d2da;pointer-events:none}
 .lid .handle{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);width:200px;height:34px;border-radius:17px;background:linear-gradient(#cfd6dc,#7f8992);box-shadow:0 4px 0 #3e454c;display:none;cursor:pointer;font:700 12px 'Orbitron';letter-spacing:3px;color:#222;text-align:center;line-height:34px}
-.lid.free .handle{display:block;animation:hb 1s infinite}@keyframes hb{50%{box-shadow:0 4px 0 #3e454c,0 0 18px #f2c600}}
+.lid.free{cursor:grab}.lid.free .handle{display:block;pointer-events:none;animation:hb 1s infinite}@keyframes hb{50%{box-shadow:0 4px 0 #3e454c,0 0 18px #f2c600}}
 .bolt{position:absolute;width:34px;height:34px;border-radius:50%;cursor:pointer;background:radial-gradient(circle at 40% 35%,#f4f7f9,#9aa4ad 55%,#59626b);box-shadow:0 3px 4px rgba(0,0,0,.55),inset 0 -2px 2px rgba(0,0,0,.3);transition:transform .5s,opacity .5s}
 .bolt::before,.bolt::after{content:'';position:absolute;left:8px;right:8px;top:15px;height:4px;background:#3e454c;border-radius:2px}
 .bolt::after{transform:rotate(90deg)}
@@ -142,6 +142,36 @@ body.dem3d .content{max-width:none;padding:0}
 .bolt.turn{animation:unscrew .9s linear}@keyframes unscrew{to{transform:rotate(-720deg) scale(1.15)}}
 .bolt.gone{opacity:0;transform:translateZ(60px) scale(1.4);pointer-events:none}
 .hole{position:absolute;width:20px;height:20px;border-radius:50%;background:radial-gradient(#111,#3e454c);box-shadow:inset 0 2px 3px #000}
+
+/* câbles en SVG : gaine, reflet, bornes vissées, cuivre à la coupe */
+.wires{width:100%;height:178px;display:block}
+.wires .hit{stroke:transparent;stroke-width:22;fill:none;cursor:pointer;pointer-events:stroke}
+.wires .hit:hover+.glow{opacity:.5}
+.wires .glow{opacity:0;stroke:#fff;fill:none;stroke-width:14;transition:opacity .15s;pointer-events:none}
+.face.front .wmod{background:linear-gradient(160deg,#2c3136,#1c2024)!important;color:#ccc}
+.face.front .wmod h3{color:#9aa4ad}
+/* minuterie façon dispositif réel */
+.face.front .tmod{background:linear-gradient(160deg,#30353a,#1d2125)!important}
+.tmod .lcd{font-family:'Orbitron';background:#0c0202;border:3px solid #2a2f34;box-shadow:inset 0 0 14px #000,0 0 0 2px #555}
+.tmod .armed{display:flex;align-items:center;gap:6px;font:10px 'Share Tech Mono';letter-spacing:3px;color:#ff5050}
+.tmod .armed i{width:9px;height:9px;border-radius:50%;background:#ff2020;box-shadow:0 0 8px #ff2020;animation:blink 1s infinite}
+.tmod .wire-bundle{position:absolute;left:-6px;right:-6px;bottom:8px;height:26px;background:repeating-linear-gradient(90deg,#c22 0 6px,#111 6px 9px,#1d55c4 9px 15px,#111 15px 18px);border-radius:13px;opacity:.85;box-shadow:0 2px 4px #000}
+/* symboles : touches caoutchouc avec LED */
+.face.front .sym{background:radial-gradient(circle at 40% 30%,#f9f5e8,#d9d2bd)!important;border:none!important;box-shadow:0 5px 0 #8e8672,0 7px 8px rgba(0,0,0,.45),inset 0 -3px 0 rgba(0,0,0,.08);transition:transform .08s,box-shadow .08s}
+.face.front .sym:active{transform:translateY(4px);box-shadow:0 1px 0 #8e8672,0 2px 3px rgba(0,0,0,.45)}
+.face.front .sym::after{content:'';position:absolute;right:7px;top:7px;width:8px;height:8px;border-radius:50%;background:#3a3a3a;box-shadow:inset 0 1px 1px #000}
+.face.front .sym.p::after{background:#30ff70;box-shadow:0 0 8px #30ff70}
+.face.front .sym.p{background:radial-gradient(circle at 40% 30%,#f9f5e8,#cfe8d3)!important}
+/* clavier métallique */
+.face.front .pad button{background:linear-gradient(#e7ebee,#a9b2ba)!important;border:1px solid #59626b!important;box-shadow:0 3px 0 #4d555d,0 4px 5px rgba(0,0,0,.4)!important;border-radius:5px!important;font-weight:700}
+.face.front .pad button:active{transform:translateY(2px);box-shadow:0 1px 0 #4d555d!important}
+.face.front .word{background:#041007;border:3px solid #2a2f34;box-shadow:inset 0 0 12px #000}
+.face.front .mod .led{width:14px;height:14px;border:2px solid #333;background:radial-gradient(#5a1010,#2a0606)}
+.face.front .mod.ok .led{background:radial-gradient(#b6ffcf,#18c050);box-shadow:0 0 12px #30ff70}
+/* charge : pains d'explosif sur le côté gauche */
+.c4{position:absolute;width:110px;height:120px;border-radius:6px;background:linear-gradient(160deg,#e8dcb8,#cbbd93);box-shadow:inset 0 0 0 2px #a99a6c,0 3px 5px rgba(0,0,0,.5)}
+.c4 b{position:absolute;left:0;right:0;top:44px;height:22px;background:#1d1d1d;box-shadow:0 1px 2px #000}
+.c4 small{position:absolute;left:8px;bottom:8px;font:700 10px 'Share Tech Mono';color:#5b5032;letter-spacing:1px}
 </style>
 <link rel="stylesheet" href="../assets/fx.css"><script defer src="../assets/fx.js"></script>
 </head>
@@ -258,7 +288,8 @@ function tick(){
 /* ═════ MJ ═════ */
 function mjNew(){
   var dem=document.getElementById('mj-dem').value,dur=+document.getElementById('mj-dur').value;
-  cfg={seed:Math.floor(Math.random()*1e9),dem:dem,dur:dur,start:0};B=bomb(cfg.seed);M=manualData(cfg.seed);st=fresh();entry='';pubCfg();pubSt();render();
+  var helpers=[].slice.call(document.querySelectorAll('.mj-help:checked')).map(function(x){return x.value;}).filter(function(r){return r!==dem;});
+  var seed=Math.floor(Math.random()*1e9);cfg={seed:seed,dem:dem,dur:dur,start:0,helpers:helpers,assign:assignMods(helpers,seed)};B=bomb(cfg.seed);M=manualData(cfg.seed);st=fresh();entry='';pubCfg();pubSt();render();
 }
 function mjStart(){if(!cfg)return;cfg.start=Date.now();st=fresh();pubCfg();pubSt();render();}
 function mjStop(){if(!cfg)return;cfg=null;st=null;if(mc&&mc.connected){mc.publish(topic+'/cfg','',{retain:true});mc.publish(topic+'/st','',{retain:true});}render();}
@@ -279,17 +310,31 @@ function bombHtml(show){
   if(show)h+='<div class="note" style="margin-top:10px;color:#ffaa00">MJ — solution : couper le câble n°'+(B.wireSol+1)+' · symboles '+B.symSol.join(' → ')+' · code '+B.code+'</div>';
   return h;
 }
-function manualHtml(){
-  var h='<div class="manual"><div style="font-family:Orbitron;font-weight:900;font-size:18px;letter-spacing:3px">MANUEL DE DÉSAMORÇAGE</div><div style="font-size:11px;margin-top:4px">Ne montrez pas ce document au démineur. Décrivez, posez des questions, guidez-le.</div>';
-  h+='<h3>MODULE 1 — CÂBLES</h3><p>Un seul câble doit être coupé. Les câbles se comptent <b>de haut en bas</b>. Demande le nombre de câbles, leurs couleurs et le dernier chiffre du numéro de série (il est collé sur un <b>côté</b> de la bombe : le démineur doit la retourner).</p>'
+var MODN={w:'CÂBLES',s:'SYMBOLES',c:'VERROU VERBAL'};
+function assignMods(helpers,seed){
+  var R=rng(seed*13+5),m=['w','s','c'],hs=helpers.slice(),out={};
+  for(var i=m.length-1;i>0;i--){var j=Math.floor(R()*(i+1)),t=m[i];m[i]=m[j];m[j]=t;}
+  for(var k=hs.length-1;k>0;k--){var q=Math.floor(R()*(k+1)),u=hs[k];hs[k]=hs[q];hs[q]=u;}
+  hs.forEach(function(r){out[r]=[];});
+  if(!hs.length)return out;
+  m.forEach(function(x,i){out[hs[i%hs.length]].push(x);});
+  for(var z=m.length;z<hs.length;z++)out[hs[z]].push(m[Math.floor(R()*3)]);
+  return out;
+}
+function myMods(){if(!cfg)return [];if(role==='mj')return ['w','s','c'];return (cfg.assign&&cfg.assign[role])||[];}
+function manualHtml(mods){
+  mods=mods||myMods();
+  var h='<div class="manual"><div style="font-family:Orbitron;font-weight:900;font-size:18px;letter-spacing:3px">FICHE TECHNIQUE'+(mods.length===1?' — '+MODN[mods[0]]:'S')+'</div><div style="font-size:11px;margin-top:4px">Ne montre pas ce document au démineur. Quand c\'est ton module, c\'est à toi de le guider.</div>';
+  if(!mods.length)h+='<p style="margin-top:14px">Tu n\'as pas de fiche pour cette bombe : écoute, chronomètre, encourage.</p>';
+  if(mods.indexOf('w')>=0)h+='<h3>MODULE — CÂBLES</h3><p>Un seul câble doit être coupé. Les câbles se comptent <b>de haut en bas</b>. Demande le nombre de câbles, leurs couleurs et le dernier chiffre du numéro de série (il est collé sur un <b>côté</b> de la bombe : le démineur doit la retourner).</p>'
    +'<p><b>4 câbles :</b></p><ol><li>Aucun câble rouge → couper le <b>2e</b>.</li><li>Sinon, si le dernier câble est blanc → couper le <b>dernier</b>.</li><li>Sinon, s\'il y a plus d\'un câble bleu → couper le <b>dernier bleu</b>.</li><li>Sinon → couper le <b>1er</b>.</li></ol>'
    +'<p><b>5 câbles :</b></p><ol><li>Le dernier câble est noir ET le numéro de série finit par un chiffre impair → couper le <b>4e</b>.</li><li>Sinon, s\'il y a exactement un rouge et plus d\'un jaune → couper le <b>1er</b>.</li><li>Sinon, s\'il n\'y a aucun noir → couper le <b>2e</b>.</li><li>Sinon → couper le <b>1er</b>.</li></ol>'
    +'<p><b>6 câbles :</b></p><ol><li>Aucun jaune ET numéro de série impair → couper le <b>3e</b>.</li><li>Sinon, s\'il y a exactement un jaune et plus d\'un blanc → couper le <b>4e</b>.</li><li>Sinon, s\'il n\'y a aucun rouge → couper le <b>dernier</b>.</li><li>Sinon → couper le <b>4e</b>.</li></ol>';
-  h+='<h3>MODULE 2 — SYMBOLES</h3><p>Les 4 symboles de la bombe se trouvent tous dans <b>une seule</b> colonne ci-dessous. Ils doivent être pressés <b>dans l\'ordre où ils apparaissent dans cette colonne, de haut en bas</b>. Une erreur remet le module à zéro.</p><div class="cols">'
+  if(mods.indexOf('s')>=0)h+='<h3>MODULE — SYMBOLES</h3><p>Les 4 symboles de la bombe se trouvent tous dans <b>une seule</b> colonne ci-dessous. Ils doivent être pressés <b>dans l\'ordre où ils apparaissent dans cette colonne, de haut en bas</b>. Une erreur remet le module à zéro.</p><div class="cols">'
    +M.cols.map(function(c){return '<div>'+c.join('<br>')+'</div>';}).join('')+'</div>';
-  h+='<h3>MODULE 3 — VERROU VERBAL</h3><p>L\'écran affiche un mot. Donne au démineur le code à 4 chiffres correspondant, puis il valide avec OK.</p><div class="words">'
+  if(mods.indexOf('c')>=0)h+='<h3>MODULE — VERROU VERBAL</h3><p>L\'écran affiche un mot. Donne au démineur le code à 4 chiffres correspondant, puis il valide avec OK.</p><div class="words">'
    +WORDS.map(function(w){return '<div><b>'+w+'</b> — '+M.codes[w]+'</div>';}).join('')+'</div>';
-  h+='<h3>EN CAS D\'ERREUR</h3><p>Chaque erreur fait perdre <b>15 secondes</b>. À la <b>3e erreur</b>, la bombe explose.</p></div>';
+  h+='<h3>RAPPEL</h3><p>Le démineur doit d\'abord <b>dévisser les 4 vis</b> et <b>faire glisser le capot</b>. Chaque erreur fait perdre <b>15 secondes</b>. À la <b>3e erreur</b>, la bombe explose.</p></div>';
   return h;
 }
 
@@ -297,10 +342,30 @@ function manualHtml(){
 var ROT={x:-18,y:-24},BW=780,BH=500,BD=150,drag=null;
 function face(cls,w,h,tf,inner){var n=/front/.test(cls)?'front':/lid/.test(cls)?'lid':/rotateY\(180/.test(tf)?'back':/rotateY\(90/.test(tf)?'right':/rotateY\(-90/.test(tf)?'left':/rotateX\(90/.test(tf)?'top':'bottom';return '<div data-n="'+n+'" class="face '+cls+'" style="width:'+w+'px;height:'+h+'px;left:'+(-w/2)+'px;top:'+(-h/2)+'px;transform:'+tf+'">'+inner+'</div>';}
 function screws(w,h){return [[10,10],[w-26,10],[10,h-26],[w-26,h-26]].map(function(p){return '<i class="screw" style="left:'+p[0]+'px;top:'+p[1]+'px"></i>';}).join('');}
+function wiresSvg(){
+  var n=B.wires.length,W=330,H=178,gap=H/(n+1),g='',SH={rouge:'#7a0f0f',bleu:'#0e3a80',jaune:'#9a8200',blanc:'#9aa0a6',noir:'#000'};
+  g+='<rect x="2" y="6" width="26" height="'+(H-12)+'" rx="4" fill="#3a3f45" stroke="#111"/><rect x="'+(W-28)+'" y="6" width="26" height="'+(H-12)+'" rx="4" fill="#3a3f45" stroke="#111"/>';
+  B.wires.forEach(function(c,i){
+    var y=gap*(i+1),y2=gap*(i+1)+((i*37)%11-5),sag=14+((i*53)%9),col=COLORS[c],cut=st&&st.cut.indexOf(i)>=0;
+    var full='M28 '+y+' C 110 '+(y+sag)+', 220 '+(y2+sag)+', '+(W-28)+' '+y2;
+    if(!cut){
+      g+='<path d="'+full+'" stroke="'+SH[c]+'" stroke-width="11" fill="none" stroke-linecap="round"/>'
+        +'<path d="'+full+'" stroke="'+col+'" stroke-width="8" fill="none" stroke-linecap="round"/>'
+        +'<path d="'+full+'" stroke="rgba(255,255,255,.45)" stroke-width="2" fill="none" transform="translate(0,-2)"/>';
+    }else{
+      var a='M28 '+y+' C 80 '+(y+sag)+', 120 '+(y+sag+10)+', 150 '+(y+sag+22),b='M190 '+(y2+sag+24)+' C 230 '+(y2+sag+8)+', 270 '+(y2+sag)+', '+(W-28)+' '+y2;
+      [a,b].forEach(function(d){g+='<path d="'+d+'" stroke="'+SH[c]+'" stroke-width="11" fill="none" stroke-linecap="butt"/><path d="'+d+'" stroke="'+col+'" stroke-width="8" fill="none"/>';});
+      g+='<g stroke="#d9822b" stroke-width="1.6"><line x1="150" y1="'+(y+sag+22)+'" x2="157" y2="'+(y+sag+28)+'"/><line x1="150" y1="'+(y+sag+22)+'" x2="158" y2="'+(y+sag+22)+'"/><line x1="190" y1="'+(y2+sag+24)+'" x2="183" y2="'+(y2+sag+30)+'"/><line x1="190" y1="'+(y2+sag+24)+'" x2="182" y2="'+(y2+sag+22)+'"/></g>';
+    }
+    [[15,y],[W-15,y2]].forEach(function(p){g+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="7" fill="url(#sc)" stroke="#222"/><line x1="'+(p[0]-4)+'" y1="'+(p[1]-3)+'" x2="'+(p[0]+4)+'" y2="'+(p[1]+3)+'" stroke="#333" stroke-width="1.6"/>';});
+    if(!cut)g+='<path class="hit" d="'+full+'" onclick="cutWire('+i+')"/><path class="glow" d="'+full+'"/>';
+  });
+  return '<svg class="wires" viewBox="0 0 '+W+' '+H+'"><defs><radialGradient id="sc"><stop offset="0" stop-color="#f1f4f6"/><stop offset="1" stop-color="#7b858f"/></radialGradient></defs>'+g+'</svg>';
+}
 function bomb3dHtml(){
   var okW=st&&st.ok.w,okS=st&&st.ok.s,okC=st&&st.ok.c,lock=!amDem()?' lock':'';
-  var tm='<div class="mod tmod"><div class="lcd" id="lcd">'+fmt(left())+'</div><div class="strikes">'+[0,1,2].map(function(i){return '<i class="'+(st&&st.strikes>i?'on':'')+'"></i>';}).join('')+'</div></div>';
-  var w='<div class="mod'+(okW?' ok':'')+'"><div class="led"></div><h3>CÂBLES</h3>'+B.wires.map(function(c,i){var cut=st&&st.cut.indexOf(i)>=0;return '<div class="wire'+(cut?' cut':'')+'" style="--w:'+COLORS[c]+'" onclick="cutWire('+i+')"><span style="background:'+COLORS[c]+'"></span></div>';}).join('')+'</div>';
+  var tm='<div class="mod tmod" style="position:relative"><div class="armed"><i></i>ARMÉE</div><div class="lcd" id="lcd">'+fmt(left())+'</div><div class="strikes">'+[0,1,2].map(function(i){return '<i class="'+(st&&st.strikes>i?'on':'')+'"></i>';}).join('')+'</div><div class="wire-bundle"></div></div>';
+  var w='<div class="mod wmod'+(okW?' ok':'')+'"><div class="led"></div><h3>CÂBLES</h3>'+wiresSvg()+'</div>';
   var sy='<div class="mod'+(okS?' ok':'')+'"><div class="led"></div><h3>SYMBOLES</h3><div class="syms">'+B.syms.map(function(x){var k=st?st.pressed.indexOf(x):-1;return '<div class="sym'+(k>=0?' p':'')+'" onclick="pressSym(\''+x+'\')">'+(k>=0?'<span class="n">'+(k+1)+'</span>':'')+x+'</div>';}).join('')+'</div></div>';
   var cd='<div class="mod'+(okC?' ok':'')+'"><div class="led"></div><h3>VERROU VERBAL</h3><div class="word">'+B.word+'</div><div class="entry">'+(okC?'✔':entry.replace(/./g,'•')||'&nbsp;')+'</div><div class="pad">'+['1','2','3','4','5','6','7','8','9','C','0','OK'].map(function(k){return '<button onclick="key(\''+k+'\')">'+k+'</button>';}).join('')+'</div></div>';
   var h='<div class="b3" id="b3" style="transform:rotateX('+ROT.x+'deg) rotateY('+ROT.y+'deg)">';
@@ -309,15 +374,15 @@ function bomb3dHtml(){
   if(!(st&&st.lid))h+=face('lid'+(free?' free':''),BW,BH,'translateZ('+(BD/2+8)+'px)','<div class="stripe" style="top:0"></div><div class="stripe" style="bottom:0"></div><div class="win"></div>'
     +'<div class="plate">⚠ DISPOSITIF SCELLÉ ⚠<small>ARASAKA SEC. DIV. — LOT 77-B<br>RETIRER LES 4 VIS POUR ACCÉDER</small></div>'
     +P.map(function(q,i){return '<i class="hole" style="left:'+(q[0]+7)+'px;top:'+(q[1]+7)+'px"></i><div class="bolt'+(sc[i]?' gone':'')+'" data-i="'+i+'" style="left:'+q[0]+'px;top:'+q[1]+'px"><i class="ring"></i></div>';}).join('')
-    +'<div class="handle" onclick="pullLid()">⇡ RETIRER LE CAPOT</div><div class="shade"></div>');
+    +'<div class="handle">⇢ FAIS GLISSER LE CAPOT</div><div class="shade"></div>');
   h+=face('',BW,BH,'rotateY(180deg) translateZ('+BD/2+'px)',screws(BW,BH)+'<div class="warn"><div>⚠ NE PAS OUVRIR ⚠<br><span style="font-size:12px">PROPRIÉTÉ ARASAKA — DIV. SÉCURITÉ</span></div></div>');
   h+=face('side',BD,BH,'rotateY(90deg) translateZ('+BW/2+'px)','<div class="sticker" style="left:14px;top:40px;writing-mode:vertical-rl;transform:rotate(180deg)">N° SÉRIE · '+B.serial+'</div><i class="batt" style="left:86px;top:300px"></i><i class="batt" style="left:86px;top:380px"></i>');
-  h+=face('side',BD,BH,'rotateY(-90deg) translateZ('+BW/2+'px)','<i class="port" style="left:40px;top:120px;transform:rotate(90deg)"></i><i class="port" style="left:40px;top:300px;transform:rotate(90deg)"></i>');
+  h+=face('side',BD,BH,'rotateY(-90deg) translateZ('+BW/2+'px)','<div class="c4" style="left:20px;top:40px"><b></b><small>C4 · 1.2kg</small></div><div class="c4" style="left:20px;top:190px"><b></b><small>C4 · 1.2kg</small></div><div class="c4" style="left:20px;top:340px"><b></b><small>C4 · 1.2kg</small></div>');
   h+=face('side',BW,BD,'rotateX(90deg) translateZ('+BH/2+'px)','<i class="port" style="left:60px;top:62px;width:180px;height:18px;border-radius:9px"></i><i class="port" style="right:60px;top:62px;width:180px;height:18px;border-radius:9px"></i>');
   h+=face('side',BW,BD,'rotateX(-90deg) translateZ('+BH/2+'px)','<div class="sticker" style="left:30px;top:50px;font-size:11px">LOT 77-B · NEO-PARIS</div>');
   h+='</div>';
   var end0=0;var end=st&&st.end?'<div class="endbanner"><h1 style="color:'+(st.end==='ok'?'#00ff88':'#ff3030')+'">'+(st.end==='ok'?'DÉSAMORCÉE':'💥 BOUM')+'</h1></div>':'';
-  return '<div class="room" id="room"><div class="lamp"></div><div class="desk"></div><div class="rtip">'+(st&&st.lid?'GLISSE POUR TOURNER LA BOMBE · LE NUMÉRO DE SÉRIE EST SUR UN CÔTÉ':'MAINTIENS LE DOIGT SUR CHAQUE VIS POUR LA DÉVISSER, PUIS RETIRE LE CAPOT')+'</div><div class="stage" id="stage">'+h+'</div>'+end
+  return '<div class="room" id="room"><div class="lamp"></div><div class="desk"></div><div class="rtip">'+(st&&st.lid?'GLISSE POUR TOURNER LA BOMBE · LE NUMÉRO DE SÉRIE EST SUR UN CÔTÉ':'MAINTIENS LE DOIGT SUR CHAQUE VIS POUR LA DÉVISSER, PUIS FAIS GLISSER LE CAPOT')+'</div><div class="stage" id="stage">'+h+'</div>'+end
     +'<div class="rhud"><button onclick="spin(0,-90)">⟲</button><button onclick="ROT={x:-18,y:-24};applyRot()">FACE AVANT</button><button onclick="spin(0,90)">⟳</button><button onclick="spin(-90,0)">⤒</button><button onclick="spin(90,0)">⤓</button></div></div>';
 }
 function applyRot(){var b=document.getElementById('b3');if(!b)return;b.style.transform='rotateX('+ROT.x+'deg) rotateY('+ROT.y+'deg)';shadeFaces();}
@@ -342,10 +407,12 @@ function unscrewStart(el){
       if(st.screws.every(function(x){return x;})){var l=document.querySelector('.face.lid');if(l)l.classList.add('free');}pubSt();}},40)};
 }
 function unscrewStop(){if(!hold)return;clearInterval(hold.iv);hold.el.classList.remove('turn');var r=hold.el.querySelector('.ring');if(r)r.style.setProperty('--p',0);hold=null;}
-function pullLid(){
-  if(!amDem()||!st.screws.every(function(x){return x;}))return;var l=document.querySelector('.face.lid');
-  tone(160,.5,'sawtooth',.06);if(l){l.style.transform='translateZ('+(BD/2+420)+'px) translateY(700px) rotateX(-75deg) rotateZ(12deg)';l.classList.add('off');}
-  setTimeout(function(){st.lid=true;pubSt();render();},1100);
+var lidDrag=null;
+function lidBase(){return 'translateZ('+(BD/2+8)+'px)';}
+function dropLid(dx,dy){
+  var l=document.querySelector('.face.lid');tone(160,.5,'sawtooth',.06);tone(90,.3,'square',.04);
+  if(l){l.style.transition='transform .8s cubic-bezier(.4,0,.9,.6),opacity .8s';var sx=dx>=0?1:-1;l.style.transform=lidBase()+' translate('+(dx+sx*700)+'px,'+(dy+500)+'px) rotateZ('+(sx*35)+'deg)';l.classList.add('off');}
+  setTimeout(function(){st.lid=true;pubSt();render();},800);
 }
 function spin(dx,dy){ROT.x=Math.max(-90,Math.min(90,ROT.x+dx));ROT.y+=dy;var b=document.getElementById('b3');if(b){b.style.transition='transform .45s cubic-bezier(.2,.8,.2,1)';applyRot();setTimeout(function(){b.style.transition='';},460);}}
 function fit3d(){var r=document.getElementById('room'),sg=document.getElementById('stage');if(!r||!sg)return;var k=Math.min(r.clientWidth*.82/BW,r.clientHeight*.66/BH,1.25);sg.style.transform='scale('+k+')';}
@@ -353,27 +420,30 @@ window.addEventListener('resize',fit3d);
 document.addEventListener('pointerdown',function(e){
   var r=document.getElementById('room');if(!r||!r.contains(e.target))return;
   var bt=e.target.closest('.bolt');if(bt){unscrewStart(bt);return;}
-  if(e.target.closest('.wire,.sym,.pad button,.rhud,.handle'))return;
+  var ld=e.target.closest('.face.lid.free');if(ld&&amDem()){var k=(document.getElementById('stage').getBoundingClientRect().width||1);lidDrag={el:ld,x:e.clientX,y:e.clientY,dx:0,dy:0,k:+(document.getElementById('stage').style.transform.replace(/[^0-9.]/g,''))||1};ld.style.transition='none';try{r.setPointerCapture(e.pointerId);}catch(x){}return;}
+  if(e.target.closest('.wire,.wires .hit,.sym,.pad button,.rhud'))return;
   drag={x:e.clientX,y:e.clientY,rx:ROT.x,ry:ROT.y};try{r.setPointerCapture(e.pointerId);}catch(x){}
 });
-document.addEventListener('pointermove',function(e){if(!drag)return;ROT.y=drag.ry+(e.clientX-drag.x)*.45;ROT.x=Math.max(-90,Math.min(90,drag.rx-(e.clientY-drag.y)*.45));applyRot();});
-document.addEventListener('pointerup',function(){drag=null;unscrewStop();});
+document.addEventListener('pointermove',function(e){if(lidDrag){var cy=Math.cos(ROT.y*Math.PI/180)||1;lidDrag.dx=(e.clientX-lidDrag.x)/lidDrag.k/Math.max(.35,Math.abs(cy))*(cy<0?-1:1);lidDrag.dy=(e.clientY-lidDrag.y)/lidDrag.k;lidDrag.el.style.transform=lidBase()+' translate('+lidDrag.dx+'px,'+lidDrag.dy+'px)';if(Math.hypot(lidDrag.dx,lidDrag.dy)>BW*.42){var d=lidDrag;lidDrag=null;dropLid(d.dx,d.dy);}return;}
+  if(!drag)return;ROT.y=drag.ry+(e.clientX-drag.x)*.45;ROT.x=Math.max(-90,Math.min(90,drag.rx-(e.clientY-drag.y)*.45));applyRot();});
+document.addEventListener('pointerup',function(){drag=null;unscrewStop();if(lidDrag){var l=lidDrag.el;l.style.transition='transform .35s cubic-bezier(.2,.8,.2,1)';l.style.transform=lidBase();lidDrag=null;}});
 document.addEventListener('pointercancel',function(){drag=null;unscrewStop();});
 function render(){
   var c=document.getElementById('content');if(!c)return;var h='';document.body.classList.remove('dem3d');
   if(role==='mj'){
     h+='<div class="mj"><b style="letter-spacing:2px">CONTRÔLE MJ</b><br>Démineur : <select id="mj-dem">'+Object.keys(ROLE_LABELS).map(function(k){return '<option value="'+k+'"'+(cfg&&cfg.dem===k?' selected':'')+'>'+ROLE_LABELS[k]+'</option>';}).join('')+'</select>'
       +' Temps : <select id="mj-dur">'+[[180,'3 min'],[300,'5 min'],[480,'8 min']].map(function(o){return '<option value="'+o[0]+'"'+(cfg&&cfg.dur===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select><br>'
+      +'Équipiers présents : '+Object.keys(ROLE_LABELS).map(function(k){return '<label style="margin-right:8px;font-size:12px"><input type="checkbox" class="mj-help" value="'+k+'" '+(!cfg||!cfg.helpers||cfg.helpers.indexOf(k)>=0||cfg.dem===k?'checked':'')+'> '+ROLE_LABELS[k]+'</label>';}).join('')+'<br>'
       +'<button onclick="mjNew()">🎲 NOUVELLE BOMBE</button><button class="go" onclick="mjStart()" '+(cfg&&!cfg.start?'':'disabled')+'>▶ DÉCLENCHER LE COMPTE À REBOURS</button><button onclick="mjStop()">✕ ARRÊTER</button>'
-      +'<div class="note" style="margin-top:6px">Le démineur voit la bombe, les autres joueurs voient le manuel. Ils doivent se parler pour la désamorcer.</div></div>';
+      +'<div class="note" style="margin-top:6px">Le démineur voit la bombe. Chaque équipier reçoit au hasard la fiche d\'<b>un</b> module : ils le guident à tour de rôle.</div></div>';
   }
   if(!cfg){h+='<div class="big"><h1 style="color:#ff4040">EN ATTENTE</h1><div class="note">Le MJ prépare un colis piégé…</div></div>';c.innerHTML=h;return;}
   if(st&&st.end){h+='<div class="big"><h1 style="color:'+(st.end==='ok'?'#00ff88':'#ff3030')+'">'+(st.end==='ok'?'BOMBE DÉSAMORCÉE':'💥 BOUM')+'</h1><div class="note">'+(st.end==='ok'?'Temps restant : '+fmt(st.left)+' · erreurs : '+st.strikes:'La bombe a explosé. Le MJ décide des dégâts.')+'</div></div>';}
   h+=status();
-  if(!cfg.start&&!(st&&st.end)&&role!=='mj')h+='<div class="note" style="text-align:center;margin-bottom:12px">'+(role===cfg.dem?'Tu es le <b>démineur</b>. Tu verras la bombe, mais pas le manuel.':'Tu as le <b>manuel</b>. Guide '+ROLE_LABELS[cfg.dem]+' : il voit la bombe, pas toi.')+' Attends le signal du MJ.</div>';
-  if(role==='mj'){h+=bombHtml(true)+'<h2>MANUEL (vue des équipiers)</h2>'+manualHtml();}
+  if(!cfg.start&&!(st&&st.end)&&role!=='mj')h+='<div class="note" style="text-align:center;margin-bottom:12px">'+(role===cfg.dem?'Tu es le <b>démineur</b>. Tu verras la bombe, mais pas le manuel.':'Tu as la fiche <b>'+(myMods().map(function(x){return MODN[x];}).join(' + ')||'—')+'</b>. Guide '+ROLE_LABELS[cfg.dem]+' sur ce module : il voit la bombe, pas toi.')+' Attends le signal du MJ.</div>';
+  if(role==='mj'){h+=bombHtml(true)+'<h2>FICHES DISTRIBUÉES</h2><div class="note">'+Object.keys(cfg.assign||{}).map(function(r){return '<b>'+ROLE_LABELS[r]+'</b> : '+cfg.assign[r].map(function(x){return MODN[x];}).join(' + ');}).join(' · ')+'</div><h2>TOUTES LES FICHES</h2>'+manualHtml(['w','s','c']);}
   else if(role===cfg.dem&&(cfg.start||st&&st.end)){document.body.classList.add('dem3d');c.innerHTML=bomb3dHtml();fit3d();shadeFaces();return;}
-  else h+=manualHtml();
+  else{if(cfg.start&&!(st&&st.end))h+='<div class="note" style="text-align:center;margin-bottom:12px;color:#ffaa00">TA FICHE : <b>'+(myMods().map(function(x){return MODN[x];}).join(' + ')||'AUCUNE')+'</b></div>';h+=manualHtml();}
   c.innerHTML=h;
 }
 (function(){
