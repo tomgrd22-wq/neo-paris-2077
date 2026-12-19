@@ -10,7 +10,7 @@
   if(!WHO)return;
   var INVT={kiki:'spectre_kinv_v1_',fury:'spectre_finv_v1_',tamuro:'spectre_tinv_v1_',keiyo:'spectre_keinv_v1_',hunter:'spectre_hinv_v1_'};
   var NAMES={kiki:'Kiki',fury:'Fury',tamuro:'Tamuro',keiyo:'Keiyo',hunter:'Moon'};
-  var KIND_LABEL={shard:'Datashard',ordre:'Document',liste:'Note manuscrite',carte:'Carte d\'accès',puce:'Enregistrement vidéo',note:'Document'};
+  var KIND_LABEL={id:'Carte d\'identité',shard:'Datashard',ordre:'Document',liste:'Note manuscrite',carte:'Carte d\'accès',puce:'Enregistrement vidéo',note:'Document'};
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   function R(){return window.role;}
   function code(){return window.sCode;}
@@ -90,6 +90,23 @@
   +'.npd-pads{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}.npd-pads button{font:900 26px "Share Tech Mono",monospace;padding:12px 0;border-radius:6px;border:1px solid #ff2bd6;background:#160a1c;color:#fff;cursor:pointer}'
   +'.npd-lives{letter-spacing:6px;color:#ff3040;font-size:16px}'
   +'.npd-btn{margin-top:14px;font:700 12px "Share Tech Mono",monospace;letter-spacing:2px;padding:10px 18px;border-radius:5px;border:1px solid #ff2bd6;background:#1d0b24;color:#ffd6f7;cursor:pointer}'
+  +'.npi .npd-face{border-radius:12px}'
+  +'.npi-front,.npi-back{background:radial-gradient(circle at 20% 30%,rgba(255,255,255,.55),transparent 40%),repeating-radial-gradient(circle at 75% 60%,rgba(80,120,170,.10) 0 2px,transparent 2px 7px),linear-gradient(135deg,#dfe7ef,#c8d6e4 45%,#e7dfe9);color:#16202c}'
+  +'.npi-front::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.35) 47%,rgba(120,220,255,.18) 52%,transparent 64%);background-size:260% 100%;animation:npdHolo 5s linear infinite;pointer-events:none}'
+  +'.npi-top{position:absolute;left:0;right:0;top:0;height:20%;display:flex;align-items:center;gap:10px;padding:0 4%;border-bottom:3px solid var(--ac)}'
+  +'.npi-flag{width:clamp(22px,6vw,34px);aspect-ratio:1;border-radius:50%;background:conic-gradient(var(--ac) 0 25%,#16202c 0 50%,var(--ac) 0 75%,#16202c 0);box-shadow:0 0 0 2px #fff}'
+  +'.npi-t{font:900 clamp(10px,2.6vw,14px) Georgia,serif;letter-spacing:.18em}.npi-s{font:clamp(6px,1.5vw,8px) "Share Tech Mono",monospace;letter-spacing:1px;opacity:.7}'
+  +'.npi-chip{margin-left:auto;width:9%;aspect-ratio:1.25;border-radius:4px;background:linear-gradient(135deg,#f6dd8a,#b48a2c 50%,#f0d27a)}'
+  +'.npi-ph{position:absolute;left:4%;top:25%;width:120px;height:150px;max-width:26%;max-height:62%;border-radius:6px;background-color:#9fb0c2;background-repeat:no-repeat;box-shadow:inset 0 0 0 2px rgba(0,0,0,.25);filter:saturate(.85) contrast(1.05)}'
+  +'.npi-ghost{position:absolute;right:4%;bottom:8%;width:50px;height:62px;opacity:.28;filter:grayscale(1);background-repeat:no-repeat;border-radius:4px}'
+  +'.npi-fields{position:absolute;left:33%;top:24%;right:15%;}'
+  +'.npi-f{display:flex;flex-direction:column;margin-bottom:2px;min-width:0}.npi-f span{font:clamp(5px,1.3vw,7px) "Share Tech Mono",monospace;letter-spacing:1px;opacity:.6}.npi-f b{font:700 clamp(9px,2.2vw,12px) "Share Tech Mono",monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+  +'.npi-row{display:flex;gap:10px}'
+  +'.npi-num{position:absolute;left:4%;bottom:4%;font:700 clamp(8px,2vw,11px) "Share Tech Mono",monospace;letter-spacing:2px;color:var(--ac);text-shadow:0 0 1px #000}'
+  +'.npi-sig{position:absolute;left:33%;bottom:5%;font:italic clamp(13px,3.5vw,20px) "Brush Script MT","Segoe Script",cursive;color:#1a2b70}'
+  +'.npi-back{transform:rotateY(180deg)}.npi-bt{position:absolute;left:5%;top:8%;width:55%}'
+  +'.npi-qr{position:absolute;right:6%;top:9%;width:24%;aspect-ratio:1;background:repeating-conic-gradient(#16202c 0 25%,transparent 0 50%) 0 0/14% 14%,repeating-linear-gradient(90deg,#16202c 0 3px,transparent 3px 7px);border:4px solid #16202c;opacity:.85}'
+  +'.npi-mrz{position:absolute;left:0;right:0;bottom:0;padding:3% 5%;background:rgba(255,255,255,.55);font:clamp(8px,2.1vw,12px)/1.5 "OCR B","Courier New",monospace;letter-spacing:.12em;white-space:nowrap;overflow:hidden}'
   +'.npd-give{width:min(380px,100%);background:#0d0f14;border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:18px;font-family:"Share Tech Mono",monospace;color:#e8eef5;text-align:center}'
   +'.npd-give button{display:block;width:100%;margin-top:8px;padding:11px;border-radius:5px;border:1px solid rgba(255,255,255,.25);background:#1a1d24;color:#fff;font:700 13px "Share Tech Mono",monospace;letter-spacing:2px;cursor:pointer}';
   document.head.appendChild(css);
@@ -160,7 +177,32 @@
       esc(d.t));
   }
   function rNote(it){return overlay('<div class="npd-paper"><div style="font-weight:700;letter-spacing:2px;margin-bottom:10px">'+esc(it.n).toUpperCase()+'</div><div style="white-space:pre-wrap">'+esc(it.doc.t)+'</div></div>');}
-  var RENDER={shard:rShard,ordre:rOrdre,liste:rListe,carte:rCarte,puce:rPuce,note:rNote};
+  /* ─── cartes d'identité ─── */
+  var IDS={
+    tamuro:{nom:'AYASHI',pre:'Tamuro',sx:'M',nais:'17.03.2042',lieu:'Kyōto (JPN)',taille:'1,86 m',yeux:'Noirs',stat:'Résident — Neo-Paris',num:'NP7731A42',img:'tamuro',cx:.47,cy:.086,col:'#ff2040',sig:'T. Ayashi'},
+    kiki:{nom:'KIRIKOU',pre:'« Kiki »',sx:'M',nais:'02.08.2051',lieu:'Clan nomade — hors zone',taille:'1,88 m',yeux:'Marron',stat:'Nomade — titre de transit',num:'NM0519K08',img:'kiki',cx:.5,cy:.07,col:'#ffaa00',sig:'Kiki'},
+    keiyo:{nom:'MURASAKI',pre:'Keiyori',sx:'F',nais:'29.11.2054',lieu:'Ōsaka (JPN)',taille:'1,68 m',yeux:'Violets (implants)',stat:'Résidente — statut médiatique',num:'NP2954M11',img:'keiyo',cx:.37,cy:.078,col:'#ff33cc',sig:'Keiyo ♡'},
+    fury:{nom:'— (alias FROSTPUNK)',pre:'« Fury »',sx:'M',nais:'05.01.2049',lieu:'Lyon-Métroplex (FRA)',taille:'1,79 m',yeux:'Gris',stat:'Licence médicale SUSPENDUE',num:'NP4905F01',img:'fury',cx:.45,cy:.056,col:'#00ff88',sig:'F.'},
+    hunter:{nom:'MOON',pre:'Echo',sx:'F',nais:'21.06.2056',lieu:'Non renseigné',taille:'1,63 m',yeux:'Gris clair',stat:'Résidente — dossier incomplet',num:'NP0956E09',img:'moon',cx:.33,cy:.064,col:'#00ccff',sig:'Moon'}
+  };
+  function mrz(I){function c(x){return String(x).toUpperCase().normalize('NFD').replace(/[^A-Z0-9]/g,'<');}
+    var l1=('IDNPZ'+c(I.nom.replace(/—.*alias /,'').replace(/[()]/g,''))+'<<'+c(I.pre.replace(/[«»]/g,''))+'<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<').slice(0,36);
+    var l2=(I.num+'<'+I.nais.replace(/\./g,'').slice(-2)+I.nais.slice(3,5)+I.nais.slice(0,2)+'<'+I.sx+'<<<<<NPX<<<<<<<<<<<<<<<<<<<<').slice(0,36);return l1.replace(/</g,'&lt;')+'<br>'+l2.replace(/</g,'&lt;');}
+  function rId(it){
+    var I=IDS[it.doc.t]||IDS.tamuro,base=(document.querySelector('script[src*="inv-docs.js"]')||{}).src||'';base=base.slice(0,base.lastIndexOf('/')+1);
+    var bw=330,img=base+'heros/'+I.img+'.webp';
+    var photo='<div class="npi-ph" style="background-image:url('+img+');background-size:'+bw+'px auto;background-position:'+(-(I.cx*bw-60))+'px '+(-(I.cy*bw*(I.img==='tamuro'?2.316:I.img==='kiki'?2.842:I.img==='keiyo'?2.897:3.13)-62))+'px"></div>';
+    var f=function(k,v){return '<div class="npi-f"><span>'+k+'</span><b>'+esc(v)+'</b></div>';};
+    overlay('<div class="npd-cwrap"><div class="npd-card npi" id="npd-card" style="--ac:'+I.col+'">'
+      +'<div class="npd-face npi-front"><div class="npi-top"><div class="npi-flag"></div><div><div class="npi-t">ZONE EUROTECH · NEO-PARIS</div><div class="npi-s">CARTE D\'IDENTITÉ CITOYENNE · IDENTITY CARD</div></div><div class="npi-chip"></div></div>'
+      +photo+'<div class="npi-ghost" style="background-image:url('+img+');background-size:'+(bw*.42)+'px auto;background-position:'+(-(I.cx*bw*.42-25))+'px '+(-(I.cy*bw*.42*(I.img==='tamuro'?2.316:I.img==='kiki'?2.842:I.img==='keiyo'?2.897:3.13)-26))+'px"></div>'
+      +'<div class="npi-fields">'+f('NOM',I.nom)+f('PRÉNOM(S)',I.pre)+'<div class="npi-row">'+f('SEXE',I.sx)+f('NÉ(E) LE',I.nais)+f('TAILLE',I.taille)+'</div>'+f('LIEU DE NAISSANCE',I.lieu)+f('STATUT',I.stat)+'</div>'
+      +'<div class="npi-num">N° '+I.num+'</div><div class="npi-sig">'+esc(I.sig)+'</div></div>'
+      +'<div class="npd-face npi-back"><div class="npi-bt">'+f('YEUX',I.yeux)+f('DÉLIVRÉE LE','12.01.2076')+f('EXPIRE LE','12.01.2086')+f('AUTORITÉ','Préfecture EuroTech — Secteur 4')+'</div><div class="npi-qr"></div><div class="npi-mrz">'+mrz(I)+'</div></div>'
+      +'</div></div>','Clique la carte pour la retourner.');
+    var c=document.getElementById('npd-card');c.onclick=function(){c.classList.toggle('flip');};
+  }
+  var RENDER={id:rId,shard:rShard,ordre:rOrdre,liste:rListe,carte:rCarte,puce:rPuce,note:rNote};
   function openDoc(it){(RENDER[it.doc.k]||rNote)(it);}
 
   /* ─── QTE de déchiffrement (Moon) ─── */
@@ -247,7 +289,7 @@
       var D=cur.doc,locked=D&&D.enc&&!D.dec,canDec=locked&&(WHO==='hunter');
       b.innerHTML=(D?'<div class="lock">'+(KIND_LABEL[D.k]||'Document')+(locked?' · 🔒 CHIFFRÉ':D.enc?' · 🔓 déchiffré':'')+'</div>'
         +(canDec?'<button class="dec" data-a="dec">🔓 DÉCHIFFRER</button>':'')
-        +'<button class="main" data-a="see">'+(D.k==='carte'?'💳 SORTIR LA CARTE':D.k==='puce'?'▶ LIRE LA VIDÉO':'📄 EXAMINER')+'</button>':'')
+        +'<button class="main" data-a="see">'+((D.k==='carte'||D.k==='id')?'💳 SORTIR LA CARTE':D.k==='puce'?'▶ LIRE LA VIDÉO':'📄 EXAMINER')+'</button>':'')
         +'<button data-a="give">🤝 '+(R()==='mj'?'DÉPLACER VERS…':'DONNER À…')+'</button>';
       b.querySelectorAll('button').forEach(function(x){x.onclick=function(e){e.stopPropagation();var a=x.dataset.a;if(a==='see')openDoc(cur);else if(a==='dec')startQte(cur);else giveMenu(cur);};});
       det.insertBefore(b,det.firstChild);
@@ -269,6 +311,15 @@
     var c=JSON.parse(JSON.stringify(item));c.x=spot.x;c.y=spot.y;c.rotated=spot.rot;pl.push(c);window.invPlaced=pl;
     if(window.saveInv)saveInv();if(window.renderInv)renderInv();return true;
   }
+  function idItem(){var I=IDS[WHO];return {id:'id_'+WHO+'_'+Date.now(),n:'Carte d\'identité — '+(I.pre.replace(/[«»]/g,'').trim()+' '+I.nom.replace(/—.*/,'').trim()).trim(),ic:'🪪',img:'',w:1,h:1,col:I.col,x:0,y:0,rotated:false,qty:1,doc:{k:'id',t:WHO}};}
+  /* Remise automatique (une seule fois par partie) de la carte d'identité dans l'inventaire du joueur */
+  function grantId(){
+    if(R()!==WHO||!code())return;var K='np_idgiven_'+WHO+'_'+code();
+    try{if(localStorage.getItem(K))return;}catch(e){}
+    var pl=window.invPlaced||[];if(pl.some(function(q){return q.doc&&q.doc.k==='id';})){try{localStorage.setItem(K,'1');}catch(e){}return;}
+    if(addHere(idItem())){try{localStorage.setItem(K,'1');}catch(e){}}
+  }
+  setInterval(function(){if(window.mc&&window.mc.connected&&!grantId._t){grantId._t=Date.now();}if(grantId._t&&!grantId._d&&Date.now()-grantId._t>4000){grantId._d=1;grantId();}},1000);
   var bound=null;
   setInterval(function(){
     var m=window.mc;if(!m||m===bound||typeof m.on!=='function')return;bound=m;
@@ -280,14 +331,14 @@
   },800);
 
   /* ─── MJ : objets spéciaux à donner directement (bibliothèque) ─── */
-  var SPECIAL=[['carte','Carte d\'accès corpo','💳',1,1],['ordre','Ordre de mission','📁',2,1],['liste','Liste de cibles','📜',1,2],['shard','Datashard chiffré','💾',1,1],['puce','Puce mémoire de caméra','📼',1,1]];
+  var SPECIAL=[['id','Carte d\'identité','🪪',1,1],['carte','Carte d\'accès corpo','💳',1,1],['ordre','Ordre de mission','📁',2,1],['liste','Liste de cibles','📜',1,2],['shard','Datashard chiffré','💾',1,1],['puce','Puce mémoire de caméra','📼',1,1]];
   function hookLib(){
     var o=window.renderInvLib;if(!o||o._npd)return;
     var w=function(){o.apply(this,arguments);if(R()!=='mj')return;var l=document.getElementById('inv-lib');if(!l||!l.parentNode)return;
       var old=document.getElementById('npd-spec');if(old)old.remove();
       var b=document.createElement('div');b.id='npd-spec';b.style.cssText='margin:0 0 10px;padding:8px;border:1px solid rgba(45,156,219,.4);border-radius:6px;background:rgba(45,156,219,.06)';
       b.innerHTML='<div style="font:10px \'Share Tech Mono\',monospace;letter-spacing:2px;color:#7fd4ff;margin-bottom:6px">🗂 OBJETS SPÉCIAUX (consultables)</div>'+SPECIAL.map(function(x,i){return '<div class="inv-ie" data-i="'+i+'" style="cursor:pointer"><span class="inv-ie-ic">'+x[2]+'</span><span class="inv-ie-n">'+esc(x[1])+' <small style="opacity:.5">'+x[3]+'×'+x[4]+'</small></span></div>';}).join('')+'<div id="npd-spec-r" style="font-size:11px;margin-top:4px"></div>';
-      b.querySelectorAll('[data-i]').forEach(function(el){el.onclick=function(){var x=SPECIAL[+el.dataset.i],L=LEGACY[x[1].toLowerCase()];
+      b.querySelectorAll('[data-i]').forEach(function(el){el.onclick=function(){var x=SPECIAL[+el.dataset.i],L=LEGACY[x[1].toLowerCase()];if(x[0]==='id'){addHere(idItem(),true);var r0=document.getElementById('npd-spec-r');if(r0)r0.innerHTML='<span style="color:#00ff88">✔ Carte d\'identité ajoutée</span>';return;}
         var ok=addHere({id:'sp'+Date.now(),n:x[1],ic:x[2],img:'',w:x[3],h:x[4],col:'#2d9cdb',x:0,y:0,rotated:false,qty:1,doc:{k:x[0],t:L?L[1]:'',enc:x[0]==='shard',dec:false}},true);
         var r=document.getElementById('npd-spec-r');if(r)r.innerHTML=ok?'<span style="color:#00ff88">✔ '+esc(x[1])+' ajouté</span>':'<span style="color:#ff5060">Inventaire plein</span>';};});
       l.parentNode.insertBefore(b,l);};
