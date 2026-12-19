@@ -196,7 +196,7 @@
   var gc=null;
   function giveMenu(it){
     var o=overlay('<div class="npd-give"><div style="letter-spacing:2px;margin-bottom:6px">DONNER « '+esc(it.n)+' » À…</div><div style="font-size:11px;opacity:.6">L\'objet quitte ton inventaire et se range tout seul dans le sien.</div>'
-      +Object.keys(NAMES).filter(function(k){return k!==WHO;}).map(function(k){return '<button data-k="'+k+'">'+NAMES[k].toUpperCase()+(k==='hunter'&&it.doc.enc&&!it.doc.dec?' · sait déchiffrer':'')+'</button>';}).join('')+'<div id="npd-gr" style="margin-top:10px;font-size:12px"></div></div>');
+      +Object.keys(NAMES).filter(function(k){return k!==WHO;}).map(function(k){return '<button data-k="'+k+'">'+NAMES[k].toUpperCase()+(k==='hunter'&&it.doc&&it.doc.enc&&!it.doc.dec?' · sait déchiffrer':'')+'</button>';}).join('')+'<div id="npd-gr" style="margin-top:10px;font-size:12px"></div></div>');
     o.querySelectorAll('.npd-give button').forEach(function(b){b.onclick=function(){give(it,b.dataset.k);};});
   }
   function give(it,to){
@@ -226,20 +226,29 @@
     }
   }
 
+  /* objets ramassés avant l'ajout des documents : on retrouve leur type par le nom */
+  var LEGACY={'datashard chiffré':['shard','Registre des virements : 40 000 eb versés par un intermédiaire d\'Arasaka au poseur de la bombe. Signature numérique d\'Oni Makai.'],
+    'ordre de mission':['ordre','Éliminer les témoins du Cabaret Fantôme. Ne laisser aucune trace.'],
+    'puce mémoire de caméra':['puce','Les dernières images de la caméra du hall : on y voit clairement le visage de la personne qui a déposé la bombe.'],
+    'carte d\'accès corpo':['carte','Badge magnétique au nom d\'un cadre d\'Arasaka — accès niveau 3 au siège de Neo-Paris.'],
+    'liste de cibles':['liste','Une adresse que vous connaissez bien.']};
+  function fixLegacy(it){if(it&&!it.doc){var L=LEGACY[String(it.n||'').toLowerCase()];if(L){it.doc={k:L[0],t:L[1],enc:L[0]==='shard',dec:false};return true;}}return false;}
   /* ─── branchement sur la fiche d'objet ─── */
   function hook(){
     var o=window.showInvDetails;if(!o||o._npd)return;
     var w=function(it){
       o.apply(this,arguments);
-      if(!it||!it.doc)return;
-      var cur=(window.invPlaced||[]).find(function(x){return x.id===it.id;})||it;
+      if(!it||it.id==null)return;
+      var cur=(window.invPlaced||[]).find(function(x){return x.id===it.id;});
+      if(!cur)return; /* objet de la bibliothèque, pas de l'inventaire */
+      if(fixLegacy(cur)&&R()!=='mj'&&window.saveInv)try{saveInv();}catch(e){}
       var det=document.getElementById('inv-details');if(!det)return;
       var b=document.createElement('div');b.className='npd-act';
-      var locked=cur.doc.enc&&!cur.doc.dec,canDec=locked&&(WHO==='hunter');
-      b.innerHTML='<div class="lock">'+(KIND_LABEL[cur.doc.k]||'Document')+(locked?' · 🔒 CHIFFRÉ':cur.doc.enc?' · 🔓 déchiffré':'')+'</div>'
+      var D=cur.doc,locked=D&&D.enc&&!D.dec,canDec=locked&&(WHO==='hunter');
+      b.innerHTML=(D?'<div class="lock">'+(KIND_LABEL[D.k]||'Document')+(locked?' · 🔒 CHIFFRÉ':D.enc?' · 🔓 déchiffré':'')+'</div>'
         +(canDec?'<button class="dec" data-a="dec">🔓 DÉCHIFFRER</button>':'')
-        +'<button class="main" data-a="see">'+(cur.doc.k==='carte'?'💳 SORTIR LA CARTE':cur.doc.k==='puce'?'▶ LIRE LA VIDÉO':'📄 EXAMINER')+'</button>'
-        +(R()!=='mj'?'<button data-a="give">🤝 DONNER À…</button>':'');
+        +'<button class="main" data-a="see">'+(D.k==='carte'?'💳 SORTIR LA CARTE':D.k==='puce'?'▶ LIRE LA VIDÉO':'📄 EXAMINER')+'</button>':'')
+        +'<button data-a="give">🤝 '+(R()==='mj'?'DÉPLACER VERS…':'DONNER À…')+'</button>';
       b.querySelectorAll('button').forEach(function(x){x.onclick=function(e){e.stopPropagation();var a=x.dataset.a;if(a==='see')openDoc(cur);else if(a==='dec')startQte(cur);else giveMenu(cur);};});
       det.insertBefore(b,det.firstChild);
     };
