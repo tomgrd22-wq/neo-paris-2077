@@ -10,7 +10,7 @@
   if(!WHO)return;
   var INVT={kiki:'spectre_kinv_v1_',fury:'spectre_finv_v1_',tamuro:'spectre_tinv_v1_',keiyo:'spectre_keinv_v1_',hunter:'spectre_hinv_v1_'};
   var NAMES={kiki:'Kiki',fury:'Fury',tamuro:'Tamuro',keiyo:'Keiyo',hunter:'Moon'};
-  var KIND_LABEL={id:'Carte d\'identité',shard:'Datashard',ordre:'Document',liste:'Note manuscrite',carte:'Carte d\'accès',puce:'Enregistrement vidéo',note:'Document'};
+  var KIND_LABEL={mask:'Masque',id:'Carte d\'identité',shard:'Datashard',ordre:'Document',liste:'Note manuscrite',carte:'Carte d\'accès',puce:'Enregistrement vidéo',note:'Document'};
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   function R(){return window.role;}
   function code(){return window.sCode;}
@@ -247,7 +247,28 @@
       +'</div></div></div>','Clique la carte pour la retourner.');
     var c=document.getElementById('npd-card');c.onclick=function(){c.classList.toggle('flip');};
   }
-  var RENDER={id:rId,shard:rShard,ordre:rOrdre,liste:rListe,carte:rCarte,puce:rPuce,note:rNote};
+  /* ─── masques ─── */
+  var MASKS={
+    oni:{n:'Masque Oni',fx:'Cache tout le visage. Les PNJ ne te reconnaissent pas… mais un masque de démon, ça se remarque.',svg:'<path d="M40 70 Q100 10 160 70 L170 140 Q100 215 30 140Z" fill="#b3121b" stroke="#2a0306" stroke-width="5"/><path d="M48 62 L28 18 L70 48Z M152 62 L172 18 L130 48Z" fill="#e8e2cf" stroke="#2a0306" stroke-width="4"/><path d="M58 98 L92 108 L60 116Z M142 98 L108 108 L140 116Z" fill="#111"/><path d="M70 150 Q100 170 130 150 L126 162 Q100 182 74 162Z" fill="#111"/><path d="M78 152 L84 164 L90 154 L96 166 L102 154 L108 166 L114 154 L120 164" stroke="#e8e2cf" stroke-width="3" fill="none"/><path d="M60 84 Q75 76 90 88 M140 84 Q125 76 110 88" stroke="#2a0306" stroke-width="4" fill="none"/>'},
+    gaz:{n:'Masque respiratoire tactique',fx:'Visage caché, voix déformée. Les PNJ ne te reconnaissent pas et ne peuvent pas t\'identifier à la voix.',svg:'<path d="M45 60 Q100 20 155 60 L160 120 Q100 150 40 120Z" fill="#2b2f36" stroke="#0d0f12" stroke-width="5"/><path d="M58 70 Q100 50 142 70 L138 102 Q100 112 62 102Z" fill="#7fd4ff" opacity=".55" stroke="#0d0f12" stroke-width="4"/><path d="M62 72 Q80 64 98 70" stroke="#fff" stroke-width="3" opacity=".6" fill="none"/><circle cx="58" cy="150" r="28" fill="#3a3f47" stroke="#0d0f12" stroke-width="5"/><circle cx="142" cy="150" r="28" fill="#3a3f47" stroke="#0d0f12" stroke-width="5"/><circle cx="58" cy="150" r="14" fill="none" stroke="#ffaa00" stroke-width="3"/><circle cx="142" cy="150" r="14" fill="none" stroke="#ffaa00" stroke-width="3"/><rect x="84" y="128" width="32" height="42" rx="8" fill="#1a1d22" stroke="#0d0f12" stroke-width="4"/><path d="M90 140h20M90 150h20M90 160h20" stroke="#555" stroke-width="3"/>'},
+    crane:{n:'Masque crâne de scène',fx:'Cache le bas du visage. Les inconnus ne te reconnaissent pas, mais tes fans, si : c\'est ton masque de star.',svg:'<path d="M45 92 Q100 70 155 92 L150 150 Q100 200 50 150Z" fill="#cfd3d8" stroke="#3a3f47" stroke-width="5"/><path d="M60 110 L140 110" stroke="#3a3f47" stroke-width="4"/><g stroke="#3a3f47" stroke-width="3">'+[66,76,86,96,106,116,126,136].map(function(x){return '<path d="M'+x+' 112 L'+x+' 132"/>';}).join('')+'</g><path d="M62 134 Q100 150 138 134" stroke="#3a3f47" stroke-width="4" fill="none"/><path d="M70 150 Q100 175 130 150" stroke="#9b59ff" stroke-width="3" fill="none" opacity=".8"/><circle cx="100" cy="98" r="5" fill="#9b59ff"/>'},
+    holo:{n:'Brouilleur facial holographique',fx:'Projette un faux visage instable. Les PNJ ne te reconnaissent pas, et ça trompe aussi les caméras et la reconnaissance faciale.',svg:'<defs><linearGradient id="hg" x1="0" x2="1"><stop offset="0" stop-color="#00ccff"/><stop offset=".5" stop-color="#ff33cc"/><stop offset="1" stop-color="#00ff88"/></linearGradient></defs><path d="M50 60 Q100 15 150 60 Q170 130 100 195 Q30 130 50 60Z" fill="url(#hg)" opacity=".28" stroke="url(#hg)" stroke-width="3"/><g stroke="#7fe9ff" stroke-width="1.5" opacity=".55">'+[50,70,90,110,130,150,170].map(function(y,i){return '<path d="M'+(48+i%2*12)+' '+y+' H'+(152-i%3*10)+'"/>';}).join('')+'</g><ellipse cx="75" cy="95" rx="14" ry="7" fill="#fff" opacity=".7"/><ellipse cx="125" cy="95" rx="14" ry="7" fill="#fff" opacity=".7"/><path d="M80 150 Q100 160 120 150" stroke="#fff" stroke-width="3" fill="none" opacity=".7"/><rect x="140" y="40" width="40" height="14" fill="#ff33cc" opacity=".5"/><rect x="20" y="120" width="30" height="8" fill="#00ccff" opacity=".5"/>'}
+  };
+  var MASK_OF={tamuro:'oni',kiki:'gaz',keiyo:'crane',fury:'gaz',hunter:'holo'};
+  function rMask(it){var M=MASKS[it.doc.t]||MASKS.gaz,on=it.doc.on;
+    overlay('<div style="width:min(420px,100%);background:#0d0f14;border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:22px;text-align:center;font-family:\'Share Tech Mono\',monospace;color:#e8eef5"><svg viewBox="0 0 200 220" style="width:220px;height:240px;filter:drop-shadow(0 10px 20px rgba(0,0,0,.6))'+(it.doc.t==='holo'?';animation:npjSpin 3s linear infinite':'')+'">'+M.svg+'</svg><div style="font:900 15px Orbitron,monospace;letter-spacing:3px;margin:6px 0">'+esc(M.n).toUpperCase()+'</div><div style="font-size:13px;line-height:1.6;opacity:.8">'+esc(M.fx)+'</div><div style="margin-top:12px;font-weight:700;letter-spacing:2px;color:'+(on?'#00ff88':'#ff8080')+'">'+(on?'🎭 PORTÉ EN CE MOMENT':'NON PORTÉ')+'</div></div>');}
+  function maskItem(t){var M=MASKS[t];return {id:'mask_'+t+'_'+Date.now(),n:M.n,ic:'🎭',img:'',w:1,h:1,col:'#7f5cff',x:0,y:0,rotated:false,qty:1,doc:{k:'mask',t:t,on:false}};}
+  function wornMask(){return (window.invPlaced||[]).find(function(q){return q.doc&&q.doc.k==='mask'&&q.doc.on;});}
+  function toggleMask(cur){var on=!cur.doc.on;(window.invPlaced||[]).forEach(function(q){if(q.doc&&q.doc.k==='mask')q.doc.on=false;});cur.doc.on=on;
+    if(window.saveInv)saveInv();if(window.renderInv)renderInv();if(window.showInvDetails)showInvDetails(cur);badge();
+    try{beep(on?520:380,.12,'triangle');}catch(e){}
+    if(window.NPTools&&NPTools.event)try{NPTools.event((on?'a mis : ':'a retiré : ')+cur.n);}catch(e){}}
+  function badge(){var w=wornMask(),b=document.getElementById('npd-mask');
+    if(!w){if(b)b.remove();return;}
+    if(!b){b=document.createElement('div');b.id='npd-mask';b.style.cssText='position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9998;background:rgba(20,10,30,.92);border:1px solid #7f5cff;border-radius:20px;padding:7px 16px;font:700 11px "Share Tech Mono",monospace;letter-spacing:2px;color:#d9ccff;box-shadow:0 0 16px rgba(127,92,255,.5);pointer-events:none;white-space:nowrap';document.body.appendChild(b);}
+    b.textContent='🎭 '+(R()==='mj'?NAMES[WHO].toUpperCase()+' EST MASQUÉ — ':'MASQUÉ — ')+(MASKS[w.doc.t]?MASKS[w.doc.t].n:w.n);}
+  setInterval(badge,1000);
+  var RENDER={mask:rMask,id:rId,shard:rShard,ordre:rOrdre,liste:rListe,carte:rCarte,puce:rPuce,note:rNote};
   function openDoc(it){(RENDER[it.doc.k]||rNote)(it);}
 
   /* ─── QTE de déchiffrement (Moon) ─── */
@@ -332,11 +353,12 @@
       var det=document.getElementById('inv-details');if(!det)return;
       var b=document.createElement('div');b.className='npd-act';
       var D=cur.doc,locked=D&&D.enc&&!D.dec,canDec=locked&&(WHO==='hunter');
-      b.innerHTML=(D?'<div class="lock">'+(KIND_LABEL[D.k]||'Document')+(locked?' · 🔒 CHIFFRÉ':D.enc?' · 🔓 déchiffré':'')+'</div>'
+      b.innerHTML=(D?'<div class="lock">'+(KIND_LABEL[D.k]||'Document')+(locked?' · 🔒 CHIFFRÉ':D.enc?' · 🔓 déchiffré':'')+(D.k==='mask'&&D.on?' · 🎭 PORTÉ':'')+'</div>'
         +(canDec?'<button class="dec" data-a="dec">🔓 DÉCHIFFRER</button>':'')
+        +(D.k==='mask'?'<button class="'+(D.on?'':'dec')+'" data-a="mask">'+(D.on?'🙂 RETIRER LE MASQUE':'🎭 METTRE LE MASQUE')+'</button>':'')
         +'<button class="main" data-a="see">'+((D.k==='carte'||D.k==='id')?'💳 SORTIR LA CARTE':D.k==='puce'?'▶ LIRE LA VIDÉO':'📄 EXAMINER')+'</button>':'')
         +'<button data-a="give">🤝 '+(R()==='mj'?'DÉPLACER VERS…':'DONNER À…')+'</button>';
-      b.querySelectorAll('button').forEach(function(x){x.onclick=function(e){e.stopPropagation();var a=x.dataset.a;if(a==='see')openDoc(cur);else if(a==='dec')startQte(cur);else giveMenu(cur);};});
+      b.querySelectorAll('button').forEach(function(x){x.onclick=function(e){e.stopPropagation();var a=x.dataset.a;if(a==='see')openDoc(cur);else if(a==='mask')toggleMask(cur);else if(a==='dec')startQte(cur);else giveMenu(cur);};});
       det.insertBefore(b,det.firstChild);
     };
     w._npd=1;window.showInvDetails=w;
@@ -358,13 +380,19 @@
   }
   function idItem(){var I=IDS[WHO];return {id:'id_'+WHO+'_'+Date.now(),n:'Carte d\'identité',ic:'🪪',img:'',w:1,h:1,col:I.col,x:0,y:0,rotated:false,qty:1,doc:{k:'id',t:WHO}};}
   /* Remise automatique (une seule fois par partie) de la carte d'identité dans l'inventaire du joueur */
+  function grantMask(){
+    if(R()!==WHO||!code())return;var K='np_maskgiven_'+WHO+'_'+code();
+    try{if(localStorage.getItem(K))return;}catch(e){}
+    if((window.invPlaced||[]).some(function(q){return q.doc&&q.doc.k==='mask';})){try{localStorage.setItem(K,'1');}catch(e){}return;}
+    if(addHere(maskItem(MASK_OF[WHO]||'gaz'))){try{localStorage.setItem(K,'1');}catch(e){}}
+  }
   function grantId(){
     if(R()!==WHO||!code())return;var K='np_idgiven_'+WHO+'_'+code();
     try{if(localStorage.getItem(K))return;}catch(e){}
     var pl=window.invPlaced||[];if(pl.some(function(q){return q.doc&&q.doc.k==='id';})){try{localStorage.setItem(K,'1');}catch(e){}return;}
     if(addHere(idItem())){try{localStorage.setItem(K,'1');}catch(e){}}
   }
-  setInterval(function(){if(window.mc&&window.mc.connected&&!grantId._t){grantId._t=Date.now();}if(grantId._t&&!grantId._d&&Date.now()-grantId._t>4000){grantId._d=1;grantId();}},1000);
+  setInterval(function(){if(window.mc&&window.mc.connected&&!grantId._t){grantId._t=Date.now();}if(grantId._t&&!grantId._d&&Date.now()-grantId._t>4000){grantId._d=1;grantId();setTimeout(grantMask,700);}},1000);
   var bound=null;
   setInterval(function(){
     var m=window.mc;if(!m||m===bound||typeof m.on!=='function')return;bound=m;
@@ -376,14 +404,14 @@
   },800);
 
   /* ─── MJ : objets spéciaux à donner directement (bibliothèque) ─── */
-  var SPECIAL=[['id','Carte d\'identité','🪪',1,1],['carte','Carte d\'accès corpo','💳',1,1],['ordre','Ordre de mission','📁',2,1],['liste','Liste de cibles','📜',1,2],['shard','Datashard chiffré','💾',1,1],['puce','Puce mémoire de caméra','📼',1,1]];
+  var SPECIAL=[['mask:oni','Masque Oni','🎭',1,1],['mask:gaz','Masque respiratoire','🎭',1,1],['mask:crane','Masque crâne de scène','🎭',1,1],['mask:holo','Brouilleur facial holo','🎭',1,1],['id','Carte d\'identité','🪪',1,1],['carte','Carte d\'accès corpo','💳',1,1],['ordre','Ordre de mission','📁',2,1],['liste','Liste de cibles','📜',1,2],['shard','Datashard chiffré','💾',1,1],['puce','Puce mémoire de caméra','📼',1,1]];
   function hookLib(){
     var o=window.renderInvLib;if(!o||o._npd)return;
     var w=function(){o.apply(this,arguments);if(R()!=='mj')return;var l=document.getElementById('inv-lib');if(!l||!l.parentNode)return;
       var old=document.getElementById('npd-spec');if(old)old.remove();
       var b=document.createElement('div');b.id='npd-spec';b.style.cssText='margin:0 0 10px;padding:8px;border:1px solid rgba(45,156,219,.4);border-radius:6px;background:rgba(45,156,219,.06)';
       b.innerHTML='<div style="font:10px \'Share Tech Mono\',monospace;letter-spacing:2px;color:#7fd4ff;margin-bottom:6px">🗂 OBJETS SPÉCIAUX (consultables)</div>'+SPECIAL.map(function(x,i){return '<div class="inv-ie" data-i="'+i+'" style="cursor:pointer"><span class="inv-ie-ic">'+x[2]+'</span><span class="inv-ie-n">'+esc(x[1])+' <small style="opacity:.5">'+x[3]+'×'+x[4]+'</small></span></div>';}).join('')+'<div id="npd-spec-r" style="font-size:11px;margin-top:4px"></div>';
-      b.querySelectorAll('[data-i]').forEach(function(el){el.onclick=function(){var x=SPECIAL[+el.dataset.i],L=LEGACY[x[1].toLowerCase()];if(x[0]==='id'){addHere(idItem(),true);var r0=document.getElementById('npd-spec-r');if(r0)r0.innerHTML='<span style="color:#00ff88">✔ Carte d\'identité ajoutée</span>';return;}
+      b.querySelectorAll('[data-i]').forEach(function(el){el.onclick=function(){var x=SPECIAL[+el.dataset.i],L=LEGACY[x[1].toLowerCase()];if(x[0].indexOf('mask:')===0){addHere(maskItem(x[0].slice(5)),true);var rm=document.getElementById('npd-spec-r');if(rm)rm.innerHTML='<span style="color:#00ff88">✔ '+esc(x[1])+' ajouté</span>';return;}if(x[0]==='id'){addHere(idItem(),true);var r0=document.getElementById('npd-spec-r');if(r0)r0.innerHTML='<span style="color:#00ff88">✔ Carte d\'identité ajoutée</span>';return;}
         var ok=addHere({id:'sp'+Date.now(),n:x[1],ic:x[2],img:'',w:x[3],h:x[4],col:'#2d9cdb',x:0,y:0,rotated:false,qty:1,doc:{k:x[0],t:L?L[1]:'',enc:x[0]==='shard',dec:false}},true);
         var r=document.getElementById('npd-spec-r');if(r)r.innerHTML=ok?'<span style="color:#00ff88">✔ '+esc(x[1])+' ajouté</span>':'<span style="color:#ff5060">Inventaire plein</span>';};});
       l.parentNode.insertBefore(b,l);};
