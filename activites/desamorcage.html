@@ -238,6 +238,7 @@ function connectMQTT(){
     mc=mqtt.connect(BROKER,{clientId:'bo'+Date.now()+Math.random().toString(36).slice(2,5),clean:true,connectTimeout:8000,reconnectPeriod:4000});
     mc.on('connect',function(){mc.subscribe([topic+'/cfg',topic+'/st']);document.getElementById('conn-lbl').textContent='EN LIGNE';document.getElementById('conn-dot').className='cdot';});
     mc.on('message',function(t,p){if(!p||!p.length)return;try{var d=JSON.parse(p.toString());
+      if(invWait&&t===invWait.t){if(d.type==='inventory')invWait.last=d;return;}
       if(t===topic+'/cfg'){var newGame=!cfg||cfg.seed!==d.seed;cfg=d;if(newGame){B=bomb(cfg.seed);M=manualData(cfg.seed);entry='';if(!st||st.seed!==cfg.seed)st=fresh();}render();}
       else if(t===topic+'/st'){var was=st&&st.end;st=d;if(st.end&&!was)endFx(st.end);render();}
     }catch(e){}});
@@ -279,12 +280,13 @@ function wireRule(w,serial){
   if(!cnt(w,'jaune')&&odd)return 2;if(cnt(w,'jaune')===1&&cnt(w,'blanc')>1)return 3;if(!cnt(w,'rouge'))return 5;return 3;
 }
 var SECRETS=[
- ['Datashard chiffré','Registre des virements : 40 000 eb versés par un intermédiaire d\'Arasaka au poseur de la bombe. Signature numérique d\'Oni Makai.'],
- ['Ordre de mission','« Éliminer les témoins du Cabaret Fantôme. Ne laisser aucune trace. » — tamponné SÉCURITÉ ARASAKA, division 7.'],
- ['Puce mémoire de caméra','Les dernières images de la caméra du hall : on y voit clairement le visage de la personne qui a déposé la bombe.'],
- ['Carte d\'accès corpo','Badge magnétique au nom d\'un cadre d\'Arasaka — accès niveau 3 au siège de Neo-Paris.'],
- ['Liste de cibles','Une liste de noms griffonnée : les noms de l\'équipe… et une adresse que vous connaissez bien.']
+ ['Datashard chiffré','Registre des virements : 40 000 eb versés par un intermédiaire d\'Arasaka au poseur de la bombe. Signature numérique d\'Oni Makai.','💾',1,1],
+ ['Ordre de mission','« Éliminer les témoins du Cabaret Fantôme. Ne laisser aucune trace. » — tamponné SÉCURITÉ ARASAKA, division 7.','📁',2,1],
+ ['Puce mémoire de caméra','Les dernières images de la caméra du hall : on y voit clairement le visage de la personne qui a déposé la bombe.','📼',1,1],
+ ['Carte d\'accès corpo','Badge magnétique au nom d\'un cadre d\'Arasaka — accès niveau 3 au siège de Neo-Paris.','💳',1,1],
+ ['Liste de cibles','Une liste de noms griffonnée : les noms de l\'équipe… et une adresse que vous connaissez bien.','📜',1,2]
 ];
+var INVT={kiki:'spectre_kinv_v1_',fury:'spectre_finv_v1_',tamuro:'spectre_tinv_v1_',keiyo:'spectre_keinv_v1_',hunter:'spectre_hinv_v1_'};
 function fresh(){return {seed:cfg?cfg.seed:0,cut:[],pressed:[],strikes:0,ok:{w:false,s:false,c:false},end:null,left:null,screws:[0,0,0,0],lid:false,hs:[0,0],hOpen:false,taken:false};}
 function left(){if(!cfg||!cfg.start)return cfg?cfg.dur:0;if(st&&st.end)return st.left||0;return Math.max(0,cfg.dur-(Date.now()-cfg.start)/1000-(st?st.strikes*15:0));}
 function fmt(s){s=Math.ceil(s);return Math.floor(s/60)+':'+('0'+s%60).slice(-2);}
@@ -314,7 +316,7 @@ function mjNew(){
   var dem=document.getElementById('mj-dem').value,dur=+document.getElementById('mj-dur').value;
   var helpers=[].slice.call(document.querySelectorAll('.mj-help:checked')).map(function(x){return x.value;}).filter(function(r){return r!==dem;});
   var seed=Math.floor(Math.random()*1e9),sec=null;
-  if(document.getElementById('mj-sec').checked){var n=document.getElementById('mj-sec-n').value.trim(),t=document.getElementById('mj-sec-t').value.trim();if(!n||!t){var o=SECRETS[Math.floor(Math.random()*SECRETS.length)];n=n||o[0];t=t||o[1];}sec={n:n,t:t};}
+  if(document.getElementById('mj-sec').checked){var n=document.getElementById('mj-sec-n').value.trim(),t=document.getElementById('mj-sec-t').value.trim();var ic=document.getElementById('mj-sec-ic').value.trim()||'📄',sz=document.getElementById('mj-sec-sz').value.split('x');if(!n||!t){var o=SECRETS[Math.floor(Math.random()*SECRETS.length)];if(!n){ic=o[2];sz=[o[3],o[4]];}n=n||o[0];t=t||o[1];}sec={n:n,t:t,ic:ic,w:+sz[0],h:+sz[1]};}
   cfg={seed:seed,dem:dem,dur:dur,start:0,helpers:helpers,assign:assignMods(helpers,seed),secret:sec};B=bomb(cfg.seed);M=manualData(cfg.seed);st=fresh();entry='';pubCfg();pubSt();render();
 }
 function mjStart(){if(!cfg)return;cfg.start=Date.now();st=fresh();pubCfg();pubSt();render();}
@@ -323,7 +325,7 @@ function mjStop(){if(!cfg)return;cfg=null;st=null;if(mc&&mc.connected){mc.publis
 /* ═════ affichage ═════ */
 function status(){
   if(!cfg)return '';
-  return '<div class="status"><div class="lcd" id="lcd">'+fmt(left())+'</div><div><div style="font-size:9px;letter-spacing:3px;color:rgba(255,255,255,.4);margin-bottom:4px">ERREURS</div><div class="strikes">'+[0,1,2].map(function(i){return '<i class="'+(st&&st.strikes>i?'on':'')+'"></i>';}).join('')+'</div></div><div style="font-size:11px;letter-spacing:2px;color:rgba(255,255,255,.55)">DÉMINEUR : <b style="color:#fff">'+(ROLE_LABELS[cfg.dem]||'?')+'</b><br>BOÎTIER : <b style="color:#fff">'+(st&&st.lid?'OUVERT':((st&&st.screws?st.screws.filter(Boolean).length:0)+'/4 VIS'))+'</b>'+(cfg.secret&&role==='mj'?'<br>CACHETTE : <b style="color:#fff">'+(st&&st.taken?'OBJET RÉCUPÉRÉ':st&&st.hOpen?'OUVERTE':((st&&st.hs?st.hs.filter(Boolean).length:0)+'/2 VIS'))+'</b>':'')+'</div></div>';
+  return '<div class="status"><div class="lcd" id="lcd">'+fmt(left())+'</div><div><div style="font-size:9px;letter-spacing:3px;color:rgba(255,255,255,.4);margin-bottom:4px">ERREURS</div><div class="strikes">'+[0,1,2].map(function(i){return '<i class="'+(st&&st.strikes>i?'on':'')+'"></i>';}).join('')+'</div></div><div style="font-size:11px;letter-spacing:2px;color:rgba(255,255,255,.55)">DÉMINEUR : <b style="color:#fff">'+(ROLE_LABELS[cfg.dem]||'?')+'</b><br>BOÎTIER : <b style="color:#fff">'+(st&&st.lid?'OUVERT':((st&&st.screws?st.screws.filter(Boolean).length:0)+'/4 VIS'))+'</b>'+(cfg.secret&&role==='mj'?'<br>CACHETTE : <b style="color:#fff">'+(st&&st.taken?(st.inInv?'DANS L\'INVENTAIRE':'OBJET RÉCUPÉRÉ'):st&&st.hOpen?'OUVERTE':((st&&st.hs?st.hs.filter(Boolean).length:0)+'/2 VIS'))+'</b>':'')+'</div></div>';
 }
 function bombHtml(show){
   var lock=!amDem()?' lock':'',okW=st&&st.ok.w,okS=st&&st.ok.s,okC=st&&st.ok.c;
@@ -438,7 +440,33 @@ function unscrewStart(el){
 function unscrewStop(){if(!hold)return;clearInterval(hold.iv);hold.el.classList.remove('turn');var r=hold.el.querySelector('.ring');if(r)r.style.setProperty('--p',0);hold=null;}
 function openHatch(){if(!amDem()||!st.hs.every(function(x){return x;})||st.hOpen)return;st.hOpen=true;tone(420,.2,'triangle');var hh=document.querySelector('.hatch');if(hh)hh.classList.add('open');pubSt();}
 function takeSecret(){if(!amDem()||st.taken)return;st.taken=true;ding();pubSt();render();showSecret();}
-function showSecret(){var d=document.createElement('div');d.className='sec-card';d.innerHTML='<h4>◧ '+esc(cfg.secret.n).toUpperCase()+'</h4><div style="font-size:10px;letter-spacing:2px;color:#b00;margin-bottom:8px">CACHÉ DANS LA BOMBE POUR DISPARAÎTRE AVEC ELLE</div><p>'+esc(cfg.secret.t)+'</p><button onclick="this.parentNode.remove()">RANGER DANS MA POCHE</button>';document.body.appendChild(d);if(window.NPTools)NPTools.event('a trouvé un objet caché dans la bombe : '+cfg.secret.n);}
+function showSecret(){var S=cfg.secret,d=document.createElement('div');d.className='sec-card';d.id='sec-card';
+  d.innerHTML='<h4>'+esc(S.ic||'◧')+' '+esc(S.n).toUpperCase()+'</h4><div style="font-size:10px;letter-spacing:2px;color:#b00;margin-bottom:8px">CACHÉ DANS LA BOMBE POUR DISPARAÎTRE AVEC ELLE</div><p>Pas le temps de regarder ce que c\'est vraiment… Son contenu se découvrira après le désamorçage.</p><div style="font-size:11px;color:#555;margin-top:6px">Place dans l\'inventaire : '+(S.w||1)+'×'+(S.h||1)+' case'+((S.w||1)*(S.h||1)>1?'s':'')+'</div><div id="sec-res" style="font-size:12px;margin-top:8px"></div><button id="sec-btn" onclick="secretToInv()">🎒 METTRE DANS L\'INVENTAIRE</button>';
+  document.body.appendChild(d);if(window.NPTools)NPTools.event('a trouvé un objet caché dans la bombe : '+S.n);}
+var invWait=null;
+function invTopicOf(){return INVT[cfg.dem]?INVT[cfg.dem]+sCode:null;}
+function secretToInv(){
+  var b=document.getElementById('sec-btn'),r=document.getElementById('sec-res'),T=invTopicOf();
+  if(!T||!mc||!mc.connected){r.textContent='⚠ Hors ligne — préviens le MJ.';return;}
+  b.disabled=true;b.textContent='RANGEMENT…';
+  invWait={t:T,last:null};mc.subscribe(T);mc.publish(T,JSON.stringify({type:'requestState'}));
+  setTimeout(function(){var got=invWait.last;mc.unsubscribe(T);invWait=null;invPut(T,got);},1600);
+}
+function invPut(T,inv){
+  var S=cfg.secret,r=document.getElementById('sec-res'),b=document.getElementById('sec-btn');
+  var gw=(inv&&inv.gridW)||10,gh=(inv&&inv.gridH)||10,placed=(inv&&inv.placed)?inv.placed.slice():[];
+  var cells=new Set((inv&&inv.cells)||(function(){var a=[];for(var y=2;y<7;y++)for(var x=2;x<7;x++)a.push(x+','+y);return a;})());
+  function ok(x,y,w,h){if(x<0||y<0||x+w>gw||y+h>gh)return false;for(var cy=y;cy<y+h;cy++)for(var cx=x;cx<x+w;cx++)if(!cells.has(cx+','+cy))return false;
+    return !placed.some(function(it){var iw=it.rotated?it.h:it.w,ih=it.rotated?it.w:it.h;return !(x+w<=it.x||x>=it.x+iw||y+h<=it.y||y>=it.y+ih);});}
+  var w=S.w||1,h=S.h||1,spot=null;
+  [[w,h,false],[h,w,true]].some(function(o){for(var y=0;y<=gh-o[1];y++)for(var x=0;x<=gw-o[0];x++)if(ok(x,y,o[0],o[1])){spot={x:x,y:y,rot:o[2]&&w!==h};return true;}return false;});
+  if(!spot){r.innerHTML='<b style="color:#b00">🎒 Inventaire plein !</b> Pas de place pour '+w+'×'+h+' cases. Fais de la place puis réessaie.';b.disabled=false;b.textContent='🎒 RÉESSAYER';return;}
+  placed.push({id:'i'+Date.now(),n:S.n,ic:S.ic||'📄',img:'',w:w,h:h,col:'#2d9cdb',x:spot.x,y:spot.y,rotated:spot.rot,qty:1});
+  mc.publish(T,JSON.stringify({type:'inventory',placed:placed,gridW:gw,gridH:gh,cells:Array.from(cells),displayMode:(inv&&inv.displayMode)||'puzzle'}),{retain:true});
+  st.inInv=true;pubSt();ding();
+  r.innerHTML='<b style="color:#0a7a3a">✔ Rangé dans ton inventaire</b> ('+w+'×'+h+(spot.rot?', tourné':'')+').';
+  b.textContent='FERMER';b.disabled=false;b.onclick=function(){document.getElementById('sec-card').remove();};
+}
 var lidDrag=null;
 function lidBase(){return 'translateZ('+(BD/2+8)+'px)';}
 function dropLid(dx,dy){
@@ -466,7 +494,7 @@ function render(){
     h+='<div class="mj"><b style="letter-spacing:2px">CONTRÔLE MJ</b><br>Démineur : <select id="mj-dem">'+Object.keys(ROLE_LABELS).map(function(k){return '<option value="'+k+'"'+(cfg&&cfg.dem===k?' selected':'')+'>'+ROLE_LABELS[k]+'</option>';}).join('')+'</select>'
       +' Temps : <select id="mj-dur">'+[[180,'3 min'],[300,'5 min'],[480,'8 min']].map(function(o){return '<option value="'+o[0]+'"'+(cfg&&cfg.dur===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select><br>'
       +'Équipiers présents : '+Object.keys(ROLE_LABELS).map(function(k){return '<label style="margin-right:8px;font-size:12px"><input type="checkbox" class="mj-help" value="'+k+'" '+(!cfg||!cfg.helpers||cfg.helpers.indexOf(k)>=0||cfg.dem===k?'checked':'')+'> '+ROLE_LABELS[k]+'</label>';}).join('')+'<br>'
-      +'<div style="margin:6px 0"><label style="font-size:12px"><input type="checkbox" id="mj-sec" '+(!cfg||cfg.secret?'checked':'')+'> Compartiment caché au dos (2 petites vis)</label><br><select id="mj-sec-pick" onchange="var o=SECRETS[this.value];if(o){document.getElementById(\'mj-sec-n\').value=o[0];document.getElementById(\'mj-sec-t\').value=o[1];}"><option value="">— objet au choix —</option>'+SECRETS.map(function(o,i){return '<option value="'+i+'">'+o[0]+'</option>';}).join('')+'</select> <input id="mj-sec-n" placeholder="Objet (ex : Datashard chiffré)" value="'+esc(cfg&&cfg.secret?cfg.secret.n:'')+'" style="background:#151518;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:7px;width:220px"><br><textarea id="mj-sec-t" placeholder="Ce que le démineur découvre (laisse vide = objet tiré au hasard)" style="width:100%;margin-top:4px;background:#151518;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:7px;height:54px">'+esc(cfg&&cfg.secret?cfg.secret.t:'')+'</textarea></div>'
+      +'<div style="margin:6px 0"><label style="font-size:12px"><input type="checkbox" id="mj-sec" '+(!cfg||cfg.secret?'checked':'')+'> Compartiment caché au dos (2 petites vis)</label><br><select id="mj-sec-pick" onchange="var o=SECRETS[this.value];if(o){document.getElementById(\'mj-sec-n\').value=o[0];document.getElementById(\'mj-sec-t\').value=o[1];document.getElementById(\'mj-sec-ic\').value=o[2];document.getElementById(\'mj-sec-sz\').value=o[3]+\'x\'+o[4];}"><option value="">— objet au choix —</option>'+SECRETS.map(function(o,i){return '<option value="'+i+'">'+o[0]+'</option>';}).join('')+'</select> <input id="mj-sec-n" placeholder="Objet (ex : Datashard chiffré)" value="'+esc(cfg&&cfg.secret?cfg.secret.n:'')+'" style="background:#151518;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:7px;width:220px"> <input id="mj-sec-ic" title="Icône" value="'+esc(cfg&&cfg.secret&&cfg.secret.ic||'📄')+'" style="background:#151518;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:7px;width:46px;text-align:center"> <select id="mj-sec-sz" title="Place dans l\'inventaire">'+['1x1','2x1','1x2','2x2','3x1'].map(function(z){return '<option value="'+z+'"'+(cfg&&cfg.secret&&(cfg.secret.w+'x'+cfg.secret.h)===z?' selected':'')+'>'+z.replace('x','×')+' cases</option>';}).join('')+'</select><br><textarea id="mj-sec-t" placeholder="Ce que le démineur découvre (laisse vide = objet tiré au hasard)" style="width:100%;margin-top:4px;background:#151518;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:7px;height:54px">'+esc(cfg&&cfg.secret?cfg.secret.t:'')+'</textarea></div>'
       +'<button onclick="mjNew()">🎲 NOUVELLE BOMBE</button><button class="go" onclick="mjStart()" '+(cfg&&!cfg.start?'':'disabled')+'>▶ DÉCLENCHER LE COMPTE À REBOURS</button><button onclick="mjStop()">✕ ARRÊTER</button>'
       +'<div class="note" style="margin-top:6px">Le démineur voit la bombe. Chaque équipier reçoit au hasard la fiche d\'<b>un</b> module : ils le guident à tour de rôle.</div></div>';
   }
