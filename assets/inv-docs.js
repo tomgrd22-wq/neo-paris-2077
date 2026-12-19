@@ -107,6 +107,25 @@
   +'.npi-back{transform:rotateY(180deg)}.npi-bt{position:absolute;left:5%;top:8%;width:55%}'
   +'.npi-qr{position:absolute;right:6%;top:9%;width:24%;aspect-ratio:1;background:repeating-conic-gradient(#16202c 0 25%,transparent 0 50%) 0 0/14% 14%,repeating-linear-gradient(90deg,#16202c 0 3px,transparent 3px 7px);border:4px solid #16202c;opacity:.85}'
   +'.npi-mrz{position:absolute;left:0;right:0;bottom:0;padding:3% 5%;background:rgba(255,255,255,.55);font:clamp(8px,2.1vw,12px)/1.5 "OCR B","Courier New",monospace;letter-spacing:.12em;white-space:nowrap;overflow:hidden}'
+  +'.npj{width:520px!important;height:328px;aspect-ratio:auto!important;animation:none!important}.npj .npd-face{border-radius:16px;color:#1d2b3d;box-shadow:0 25px 60px rgba(0,0,0,.7),inset 0 0 0 1px rgba(0,0,0,.12)}'
+  +'.npj-front::after{content:"";position:absolute;inset:0;border-radius:16px;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.35) 45%,rgba(160,230,255,.15) 50%,rgba(255,170,230,.12) 55%,transparent 68%);background-size:260% 100%;animation:npdHolo 6s linear infinite;pointer-events:none}'
+  +'.npj-em{position:absolute;left:16px;top:12px;width:38px;height:38px}'
+  +'.npj-hd{position:absolute;left:62px;top:13px}.npj-hd .a{font:700 13px Arial,Helvetica,sans-serif;letter-spacing:1.5px;color:#2f4f7a}.npj-hd .b{font:11px Arial,sans-serif;letter-spacing:1px;margin-top:3px}'
+  +'.npj em{font-style:italic;opacity:.75}'
+  +'.npj-no{position:absolute;right:18px;top:12px;text-align:right}.npj-no i,.npj-f i{display:block;font:normal 7.5px Arial,sans-serif;color:#4a5f7a}.npj-no b{font:700 15px "OCR B","Courier New",monospace;letter-spacing:2px;color:#b0203a}'
+  +'.npj-ph{position:absolute;left:18px;top:64px;width:124px;height:164px;border-radius:4px;background-color:#d6dde4;background-repeat:no-repeat;filter:saturate(.75) contrast(1.05) brightness(1.04);box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}'
+  +'.npj-fl{position:absolute;left:158px;top:64px;right:72px}.npj-f{margin-bottom:8px!important}'
+  +'.npj-f{margin-bottom:5px;min-width:0}.npj-f b{display:block;font:700 13px Arial,Helvetica,sans-serif;letter-spacing:.5px;white-space:pre-line;line-height:1.25}'
+  +'.npj-r{display:flex;gap:10px}'
+  +'.npj-sg{display:block;font:italic 20px "Brush Script MT","Segoe Script",cursive;color:#1a2b70;line-height:1}'
+  +'.npj-gh{position:absolute;right:18px;top:110px;width:46px;height:58px;background-repeat:no-repeat;filter:grayscale(1) contrast(.9);opacity:.38;mix-blend-mode:multiply}'
+  +'.npj-kin{position:absolute;right:16px;top:176px;width:50px;height:50px;border-radius:50%;background:conic-gradient(from 0deg,#ffd1f0,#c4f1ff,#e5ffc4,#ffe3b5,#e0c4ff,#ffd1f0);opacity:.55;mix-blend-mode:multiply;animation:npjSpin 7s linear infinite}'
+  +'@keyframes npjSpin{to{filter:hue-rotate(360deg)}}'
+  +'.npj-mi{position:absolute;left:18px;right:18px;bottom:44px;font:3.4px monospace;letter-spacing:.3px;color:#7fa6c9;white-space:nowrap;overflow:hidden}'
+  +'.npj-can{position:absolute;right:18px;bottom:12px;font:700 11px "OCR B","Courier New",monospace;letter-spacing:2px}'
+  +'.npj-back{transform:rotateY(180deg)}.npj-bk{position:absolute;left:20px;top:18px;right:90px}'
+  +'.npj-cl{position:absolute;right:20px;top:18px;width:44px;height:44px}.npj-gh2{position:absolute;right:24px;top:84px;width:40px;height:50px;background-repeat:no-repeat;filter:grayscale(1);opacity:.35}'
+  +'.npj-mrz{position:absolute;left:0;right:0;bottom:0;height:96px;padding:12px 22px;background:rgba(255,255,255,.72);border-radius:0 0 16px 16px;font:15.5px/1.55 "OCR B","OCR-B","Courier New",monospace;letter-spacing:3.3px;color:#111;white-space:nowrap;overflow:hidden}'
   +'.npd-give{width:min(380px,100%);background:#0d0f14;border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:18px;font-family:"Share Tech Mono",monospace;color:#e8eef5;text-align:center}'
   +'.npd-give button{display:block;width:100%;margin-top:8px;padding:11px;border-radius:5px;border:1px solid rgba(255,255,255,.25);background:#1a1d24;color:#fff;font:700 13px "Share Tech Mono",monospace;letter-spacing:2px;cursor:pointer}';
   document.head.appendChild(css);
@@ -179,27 +198,53 @@
   function rNote(it){return overlay('<div class="npd-paper"><div style="font-weight:700;letter-spacing:2px;margin-bottom:10px">'+esc(it.n).toUpperCase()+'</div><div style="white-space:pre-wrap">'+esc(it.doc.t)+'</div></div>');}
   /* ─── cartes d'identité ─── */
   var IDS={
-    tamuro:{nom:'AYASHI',pre:'Tamuro',sx:'M',nais:'17.03.2042',lieu:'Kyōto (JPN)',taille:'1,86 m',yeux:'Noirs',stat:'Résident — Neo-Paris',num:'NP7731A42',img:'tamuro',cx:.47,cy:.086,col:'#ff2040',sig:'T. Ayashi'},
-    kiki:{nom:'KIRIKOU',pre:'« Kiki »',sx:'M',nais:'02.08.2051',lieu:'Clan nomade — hors zone',taille:'1,88 m',yeux:'Marron',stat:'Nomade — titre de transit',num:'NM0519K08',img:'kiki',cx:.5,cy:.07,col:'#ffaa00',sig:'Kiki'},
-    keiyo:{nom:'MURASAKI',pre:'Keiyori',sx:'F',nais:'29.11.2054',lieu:'Ōsaka (JPN)',taille:'1,68 m',yeux:'Violets (implants)',stat:'Résidente — statut médiatique',num:'NP2954M11',img:'keiyo',cx:.37,cy:.078,col:'#ff33cc',sig:'Keiyo ♡'},
-    fury:{nom:'— (alias FROSTPUNK)',pre:'« Fury »',sx:'M',nais:'05.01.2049',lieu:'Lyon-Métroplex (FRA)',taille:'1,79 m',yeux:'Gris',stat:'Licence médicale SUSPENDUE',num:'NP4905F01',img:'fury',cx:.45,cy:.056,col:'#00ff88',sig:'F.'},
-    hunter:{nom:'MOON',pre:'Echo',sx:'F',nais:'21.06.2056',lieu:'Non renseigné',taille:'1,63 m',yeux:'Gris clair',stat:'Résidente — dossier incomplet',num:'NP0956E09',img:'moon',cx:.33,cy:.064,col:'#00ccff',sig:'Moon'}
+    tamuro:{nom:'AYASHI',pre:'TAMURO',sx:'M',nais:'17 03 2042',lieu:'KYŌTO (JPN)',nat:'JPN',taille:'1,86 m',yeux:'Noirs',adr:'Appt 6B, 14 allée des Lanternes\nSecteur 4 — 75011 NEO-PARIS',num:'NP7731A42',can:'774512',img:'tamuro',cx:.47,cy:.086,r:2.316,sig:'T. Ayashi',deliv:'12 01 2076',exp:'11 01 2086'},
+    kiki:{nom:'KIRIKOU',pre:'KIKI',sx:'M',nais:'02 08 2051',lieu:'HORS ZONE (NOMADE)',nat:'NMD',taille:'1,88 m',yeux:'Marron',adr:'Sans domicile fixe — rattaché au\ncampement nomade de la Porte d\'Ivry',num:'NM0519K08',can:'301948',img:'kiki',cx:.5,cy:.07,r:2.842,sig:'Kiki',deliv:'03 06 2075',exp:'02 06 2080'},
+    keiyo:{nom:'MURASAKI',pre:'KEIYORI',sx:'F',nais:'29 11 2054',lieu:'ŌSAKA (JPN)',nat:'JPN',taille:'1,68 m',yeux:'Violets (implants)',adr:'Tour Hikari, 48e étage\nLa Défense-Nord — 92800 NEO-PARIS',num:'NP2954M11',can:'559203',img:'keiyo',cx:.37,cy:.078,r:2.897,sig:'Keiyo',deliv:'20 09 2076',exp:'19 09 2086'},
+    fury:{nom:'FROSTPUNK',pre:'(ALIAS DÉCLARÉ)',sx:'M',nais:'05 01 2049',lieu:'LYON-MÉTROPLEX (NPX)',nat:'NPX',taille:'1,79 m',yeux:'Gris',adr:'Domiciliation : 3 passage du Vertbois\nSecteur 3 — 75003 NEO-PARIS',num:'NP4905F01',can:'128840',img:'fury',cx:.45,cy:.056,r:3.127,sig:'Frostpunk',deliv:'08 02 2074',exp:'07 02 2084'},
+    hunter:{nom:'MOON',pre:'ECHO',sx:'F',nais:'21 06 2056',lieu:'NON RENSEIGNÉ',nat:'NPX',taille:'1,63 m',yeux:'Gris clair',adr:'Domiciliation administrative\nBoîte postale 0907 — 75020 NEO-PARIS',num:'NP0956E09',can:'690417',img:'moon',cx:.33,cy:.064,r:3.134,sig:'Moon',deliv:'30 10 2076',exp:'29 10 2086'}
   };
-  function mrz(I){function c(x){return String(x).toUpperCase().normalize('NFD').replace(/[^A-Z0-9]/g,'<');}
-    var l1=('IDNPZ'+c(I.nom.replace(/—.*alias /,'').replace(/[()]/g,''))+'<<'+c(I.pre.replace(/[«»]/g,''))+'<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<').slice(0,36);
-    var l2=(I.num+'<'+I.nais.replace(/\./g,'').slice(-2)+I.nais.slice(3,5)+I.nais.slice(0,2)+'<'+I.sx+'<<<<<NPX<<<<<<<<<<<<<<<<<<<<').slice(0,36);return l1.replace(/</g,'&lt;')+'<br>'+l2.replace(/</g,'&lt;');}
+  /* Zone de lecture automatique au format TD1 (3 lignes de 30), avec chiffres de contrôle 7-3-1 */
+  function mrzC(x){return String(x).toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Z0-9]/g,'<');}
+  function chk(x){var w=[7,3,1],s=0;for(var i=0;i<x.length;i++){var c=x[i],v=c==='<'?0:/[0-9]/.test(c)?+c:c.charCodeAt(0)-55;s+=v*w[i%3];}return String(s%10);}
+  function pad(x,n){x=x.slice(0,n);while(x.length<n)x+='<';return x;}
+  function ymd(d){var p=d.split(' ');return p[2].slice(2)+p[1]+p[0];}
+  function mrz(I){
+    var doc=pad(mrzC(I.num),9),l1=pad('I<NPX'+doc+chk(doc),30);
+    var b=ymd(I.nais),e=ymd(I.exp),l2a=b+chk(b)+I.sx+e+chk(e)+pad(I.nat,3);l2a=pad(l2a,29);
+    var comp=doc+chk(doc)+b+chk(b)+e+chk(e);var l2=l2a+chk(comp);
+    var l3=pad(mrzC(I.nom)+'<<'+mrzC(I.pre.replace(/\(.*\)/,'')).replace(/<+$/,''),30);
+    return [l1,l2,l3].map(function(l){return l.replace(/</g,'&lt;');}).join('<br>');}
+  function guil(col){ /* guilloche SVG */
+    var p='';for(var k=0;k<26;k++){var d='M0 '+(8+k*12);for(var x=0;x<=520;x+=8)d+=' L'+x+' '+(8+k*12+Math.sin(x/38+k*.7)*7+Math.sin(x/11+k)*1.5).toFixed(1);p+='<path d="'+d+'" stroke="'+col+'" stroke-width=".55" fill="none" opacity=".55"/>';}
+    var c='';for(var r=10;r<180;r+=5)c+='<circle cx="400" cy="200" r="'+r+'" stroke="#c48aa8" stroke-width=".4" fill="none" opacity=".45"/>';
+    return "url('data:image/svg+xml;utf8,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="520" height="328">'+p+c+'</svg>')+"')";}
   function rId(it){
     var I=IDS[it.doc.t]||IDS.tamuro,base=(document.querySelector('script[src*="inv-docs.js"]')||{}).src||'';base=base.slice(0,base.lastIndexOf('/')+1);
-    var bw=330,img=base+'heros/'+I.img+'.webp';
-    var photo='<div class="npi-ph" style="background-image:url('+img+');background-size:'+bw+'px auto;background-position:'+(-(I.cx*bw-60))+'px '+(-(I.cy*bw*(I.img==='tamuro'?2.316:I.img==='kiki'?2.842:I.img==='keiyo'?2.897:3.13)-62))+'px"></div>';
-    var f=function(k,v){return '<div class="npi-f"><span>'+k+'</span><b>'+esc(v)+'</b></div>';};
-    overlay('<div class="npd-cwrap"><div class="npd-card npi" id="npd-card" style="--ac:'+I.col+'">'
-      +'<div class="npd-face npi-front"><div class="npi-top"><div class="npi-flag"></div><div><div class="npi-t">ZONE EUROTECH · NEO-PARIS</div><div class="npi-s">CARTE D\'IDENTITÉ CITOYENNE · IDENTITY CARD</div></div><div class="npi-chip"></div></div>'
-      +photo+'<div class="npi-ghost" style="background-image:url('+img+');background-size:'+(bw*.42)+'px auto;background-position:'+(-(I.cx*bw*.42-25))+'px '+(-(I.cy*bw*.42*(I.img==='tamuro'?2.316:I.img==='kiki'?2.842:I.img==='keiyo'?2.897:3.13)-26))+'px"></div>'
-      +'<div class="npi-fields">'+f('NOM',I.nom)+f('PRÉNOM(S)',I.pre)+'<div class="npi-row">'+f('SEXE',I.sx)+f('NÉ(E) LE',I.nais)+f('TAILLE',I.taille)+'</div>'+f('LIEU DE NAISSANCE',I.lieu)+f('STATUT',I.stat)+'</div>'
-      +'<div class="npi-num">N° '+I.num+'</div><div class="npi-sig">'+esc(I.sig)+'</div></div>'
-      +'<div class="npd-face npi-back"><div class="npi-bt">'+f('YEUX',I.yeux)+f('DÉLIVRÉE LE','12.01.2076')+f('EXPIRE LE','12.01.2086')+f('AUTORITÉ','Préfecture EuroTech — Secteur 4')+'</div><div class="npi-qr"></div><div class="npi-mrz">'+mrz(I)+'</div></div>'
-      +'</div></div>','Clique la carte pour la retourner.');
+    var img=base+'heros/'+I.img+'.webp',bw=300;
+    function ph(w,h,cls){var s=bw*w/112;return '<div class="'+cls+'" style="background-image:url('+img+');background-size:'+s+'px auto;background-position:'+(-(I.cx*s-w/2))+'px '+(-(I.cy*s*I.r-h*.42))+'px"></div>';}
+    function f(fr,en,v,st){return '<div class="npj-f"'+(st?' style="'+st+'"':'')+'><i>'+fr+' / <em>'+en+'</em></i><b>'+esc(v)+'</b></div>';}
+    var micro='NEOPARISEUROTECH'.repeat(14);
+    var sc=Math.min(1,(window.innerWidth-36)/520);
+    overlay('<div style="width:'+(520*sc)+'px;height:'+(328*sc)+'px"><div class="npd-cwrap" style="width:520px;transform-origin:0 0;scale:'+sc+'"><div class="npd-card npj" id="npd-card">'
+      +'<div class="npd-face npj-front" style="background-image:'+guil('#7fa6c9')+',linear-gradient(120deg,#e8eef3 0%,#d9e5ef 35%,#efe2ea 70%,#e3ecef 100%)">'
+      +'<div class="npj-em"><svg viewBox="0 0 40 40"><polygon points="20,2 36,11 36,29 20,38 4,29 4,11" fill="none" stroke="#2f4f7a" stroke-width="2"/><polygon points="20,9 30,15 30,25 20,31 10,25 10,15" fill="#2f4f7a" opacity=".85"/><text x="20" y="24" font-size="8" fill="#fff" text-anchor="middle" font-family="monospace">NPX</text></svg></div>'
+      +'<div class="npj-hd"><div class="a">ZONE EUROTECH — NEO-PARIS</div><div class="b">CARTE D\'IDENTITÉ / <em>IDENTITY CARD</em></div></div>'
+      +'<div class="npj-no"><i>N° du document / <em>Document No</em></i><b>'+I.num+'</b></div>'
+      +ph(124,164,'npj-ph')
+      +'<div class="npj-fl">'+f('NOM','Surname',I.nom)+f('Prénoms','Given names',I.pre)
+      +'<div class="npj-r">'+f('Sexe','Sex',I.sx,'width:60px')+f('Nationalité','Nationality',I.nat,'width:84px')+f('Date de naiss.','Date of birth',I.nais)+'</div>'
+      +f('Lieu de naissance','Place of birth',I.lieu)
+      +'<div class="npj-r">'+f('Date d\'expir.','Date of expiry',I.exp,'width:144px')+'<div class="npj-f"><i>Signature</i><span class="npj-sg">'+esc(I.sig)+'</span></div></div></div>'
+      +ph(46,58,'npj-gh')+'<div class="npj-kin"></div>'
+      +'<div class="npj-mi">'+micro+'</div><div class="npj-can">CAN '+I.can+'</div></div>'
+      +'<div class="npd-face npj-back" style="background-image:'+guil('#c9a0b8')+',linear-gradient(120deg,#ece6ee,#dde7f0 60%,#ece9e1)">'
+      +'<div class="npj-bk">'+f('Adresse','Address',I.adr)+'<div class="npj-r">'+f('Taille','Height',I.taille,'width:110px')+f('Couleur des yeux','Eye colour',I.yeux)+'</div>'
+      +'<div class="npj-r">'+f('Date de délivrance','Date of issue',I.deliv,'width:170px')+f('Autorité','Authority','PRÉFECTURE EUROTECH — S4')+'</div></div>'
+      +'<div class="npj-cl"><svg viewBox="0 0 40 40"><rect x="6" y="9" width="28" height="22" rx="3" fill="none" stroke="#2f4f7a" stroke-width="2"/><path d="M14 20h12M20 14v12" stroke="#2f4f7a" stroke-width="1.5"/><path d="M33 8a12 12 0 0 1 0 24M37 4a18 18 0 0 1 0 32" fill="none" stroke="#2f4f7a" stroke-width="1.5"/></svg></div>'
+      +ph(40,50,'npj-gh2')
+      +'<div class="npj-mrz">'+mrz(I)+'</div></div>'
+      +'</div></div></div>','Clique la carte pour la retourner.');
     var c=document.getElementById('npd-card');c.onclick=function(){c.classList.toggle('flip');};
   }
   var RENDER={id:rId,shard:rShard,ordre:rOrdre,liste:rListe,carte:rCarte,puce:rPuce,note:rNote};
@@ -311,7 +356,7 @@
     var c=JSON.parse(JSON.stringify(item));c.x=spot.x;c.y=spot.y;c.rotated=spot.rot;pl.push(c);window.invPlaced=pl;
     if(window.saveInv)saveInv();if(window.renderInv)renderInv();return true;
   }
-  function idItem(){var I=IDS[WHO];return {id:'id_'+WHO+'_'+Date.now(),n:'Carte d\'identité — '+(I.pre.replace(/[«»]/g,'').trim()+' '+I.nom.replace(/—.*/,'').trim()).trim(),ic:'🪪',img:'',w:1,h:1,col:I.col,x:0,y:0,rotated:false,qty:1,doc:{k:'id',t:WHO}};}
+  function idItem(){var I=IDS[WHO];return {id:'id_'+WHO+'_'+Date.now(),n:'Carte d\'identité',ic:'🪪',img:'',w:1,h:1,col:I.col,x:0,y:0,rotated:false,qty:1,doc:{k:'id',t:WHO}};}
   /* Remise automatique (une seule fois par partie) de la carte d'identité dans l'inventaire du joueur */
   function grantId(){
     if(R()!==WHO||!code())return;var K='np_idgiven_'+WHO+'_'+code();
