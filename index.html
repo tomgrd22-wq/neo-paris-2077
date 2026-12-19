@@ -474,7 +474,7 @@ function render(){
     if(!getSessionCode()){wrap.innerHTML=renderSessionPrompt();return;}
     connectLocks();
     if(viewAs){wrap.innerHTML=renderViewAsBar()+renderPersonal(viewAs);if(window.npBandeau)npBandeau();return;}
-    wrap.innerHTML=renderMJ();loadPlayers();keysConnect();return;
+    wrap.innerHTML=renderMJ();loadPlayers();keysConnect();siteConnect();return;
   }
   var role=getRole();
   if(!role){wrap.innerHTML=renderPicker();return;}
@@ -666,6 +666,28 @@ function kickPlayer(role,code,name,btn){
     m.on('connect',function(){m.publish('spectre_kick_v1_'+code+'/'+role,JSON.stringify({t:Date.now()}),{retain:true,qos:1},function(){setTimeout(function(){m.end();},300);if(btn){btn.textContent='✔ DÉCONNECTÉ';setTimeout(function(){btn.disabled=false;btn.textContent='⏏ DÉCONNECTER';},4000);}});});
   }catch(e){alert('Réseau indisponible');if(btn){btn.disabled=false;btn.textContent='⏏ DÉCONNECTER';}}
 }
+/* 🔌 Fermer / rallumer le site (écouté par assets/kick.js sur toutes les pages) */
+var siteMc=null,siteState={closed:false,msg:''};
+function siteConnect(){
+  if(!window.mqtt){setTimeout(siteConnect,500);return;}
+  if(!siteMc){siteMc=mqtt.connect(LOCK_BROKER,{clientId:'smj'+Date.now(),clean:true,reconnectPeriod:4000});
+    siteMc.on('connect',function(){siteMc.subscribe('spectre_site_v1/etat');sitePaint();});
+    siteMc.on('message',function(t,p){var d=null;try{d=p&&p.length?JSON.parse(p.toString()):null;}catch(e){}siteState={closed:!!(d&&d.closed),msg:d&&d.msg||''};sitePaint();});}
+  sitePaint();
+}
+function sitePaint(){
+  var b=document.getElementById('site-ctl');if(!b)return;var c=siteState.closed;
+  b.innerHTML='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b style="font-family:Orbitron,monospace;letter-spacing:2px;color:'+(c?'#ff2040':'#00ff88')+'">'+(c?'● FERMÉ':'● OUVERT')+'</b>'
+    +(c?'<button class="lockctrl-btn" style="border-color:#00ff88;color:#00ff88" onclick="siteSet(false)">🔌 RALLUMER LE SITE</button>'
+       :'<input id="site-msg" placeholder="Message affiché (facultatif)" style="flex:1;min-width:180px;background:#111;color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:7px"><button class="lockctrl-btn" style="border-color:#ff2040;color:#ff2040" onclick="siteSet(true)">⛔ FERMER LE SITE</button>')
+    +'</div>'+(c&&siteState.msg?'<div class="note">Message : '+esc(siteState.msg)+'</div>':'');
+}
+function siteSet(closed){
+  if(closed&&!confirm('Fermer le site pour tous les joueurs ?'))return;
+  var m=closed?((document.getElementById('site-msg')||{}).value||''):'';
+  if(!siteMc||!siteMc.connected){alert('Réseau indisponible, réessaie.');return;}
+  siteMc.publish('spectre_site_v1/etat',JSON.stringify({closed:closed,msg:m,t:Date.now()}),{retain:true,qos:1});
+}
 function approvePlayer(uid){
   db.collection('users').doc(uid).update({approved:true}).then(function(){loadPlayers();}).catch(function(err){alert('Impossible : '+(err.message||err));});
 }
@@ -802,6 +824,9 @@ function renderMJ(){
     +tool('🎲','Oracle de Complications','Tirage aléatoire : complication, PNJ improvisé ou lieu, pour ne jamais rester sec.','#00ccff','activites/oracle-complications.html'+qs)
     +'</div></div>';
 
+  html+='<div class="section" data-pane="session"><div class="section-title">🔌 État du site</div>'
+    +'<div class="note" style="margin-top:0;margin-bottom:12px;">Ferme le site pour tous les joueurs (toutes les pages affichent « Réseau hors ligne »). Toi, tu gardes l\'accès pour le rallumer.</div>'
+    +'<div id="site-ctl"><div class="note">Connexion…</div></div></div>';
   html+='<div class="section" data-pane="session"><div class="section-title">👥 Joueurs &amp; rôles</div>'
     +'<div class="note" style="margin-top:0;margin-bottom:12px;">Change le rôle d\'un joueur (il est mis à jour chez lui en direct), approuve un compte ou ouvre sa vue.</div><div id="mj-players"><div class="note">Chargement…</div></div></div>';
 

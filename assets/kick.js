@@ -102,6 +102,36 @@ setInterval(function(){
   if(open){cleanSince=0;block(true);if(!caughtOnce){caughtOnce=true;report();}}
   else{if(!cleanSince)cleanSince=Date.now();if(Date.now()-cleanSince>1500)block(false);}
 },1000);
+
+/* ═══ Fermeture du site par le MJ ═══
+   Sujet retenu spectre_site_v1/etat = {closed:true|false,msg,t}. Tant qu'il est
+   fermé, toutes les pages affichent un écran « site fermé », sauf pour le MJ. */
+var SITE={closed:false,msg:''},mjLogin=false;
+function isMjNow(){
+  try{if(PORTAL){var u=window.currentUserData;return !!(u&&u.isMJ);}}catch(e){}
+  try{if(window.role==='mj')return true;}catch(e){}
+  return qp('role')==='mj';
+}
+function siteRender(){
+  var o=document.getElementById('np-closed');
+  var loggedOut=PORTAL&&!window.currentUserData;
+  var show=SITE.closed&&!isMjNow()&&!(mjLogin&&loggedOut);
+  if(!show){if(o)o.remove();return;}
+  if(!o){o=document.createElement('div');o.id='np-closed';
+    o.style.cssText='position:fixed;inset:0;z-index:2147483645;background:radial-gradient(ellipse at center,#14060a,#030305 70%);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;font-family:"Share Tech Mono",monospace;color:#fff;text-align:center;padding:24px';
+    document.body.appendChild(o);}
+  o.innerHTML='<div style="font-size:56px;filter:drop-shadow(0 0 18px rgba(255,32,64,.6))">🔌</div><div style="font:900 22px Orbitron,monospace;letter-spacing:5px;color:#ff2040;text-shadow:0 0 18px rgba(255,32,64,.6)">RÉSEAU HORS LIGNE</div>'
+    +'<div style="font-size:14px;opacity:.8;max-width:460px;line-height:1.7">'+(SITE.msg?String(SITE.msg).replace(/[<>&]/g,function(c){return {'<':'&lt;','>':'&gt;','&':'&amp;'}[c];}):'Le MJ a fermé l\'accès au site. Reviens plus tard.')+'</div>'
+    +(PORTAL&&!window.currentUserData?'<a id="np-mjlogin" style="margin-top:30px;font-size:10px;letter-spacing:2px;color:rgba(255,255,255,.3);cursor:pointer;text-decoration:underline">accès MJ</a>':'');
+  var a=document.getElementById('np-mjlogin');if(a)a.onclick=function(){mjLogin=true;siteRender();};
+}
+withMqtt(function(){
+  try{var sm=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{clientId:'site'+Date.now()+Math.random().toString(36).slice(2,5),clean:true,reconnectPeriod:5000});
+    sm.on('connect',function(){sm.subscribe('spectre_site_v1/etat');});
+    sm.on('message',function(t,p){var d=null;try{d=p&&p.length?JSON.parse(p.toString()):null;}catch(e){}SITE={closed:!!(d&&d.closed),msg:d&&d.msg||''};siteRender();});
+  }catch(e){}
+});
+setInterval(siteRender,1500);
 /* l'identité peut changer (connexion au portail, changement de rôle) */
 listen();setInterval(listen,5000);
 })();

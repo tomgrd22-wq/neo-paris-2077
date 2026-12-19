@@ -3,7 +3,7 @@
    Un bouton 🏆 s'affiche en haut à droite et ouvre le classement du jeu en cours. */
 (function(){
 var BASE=(function(){try{var u=document.currentScript.src;return u.slice(0,u.lastIndexOf('/')+1);}catch(e){return '';}})();
-try{var _kk=document.createElement('script');_kk.src=BASE+'../assets/kick.js?v=1';_kk.defer=true;document.head.appendChild(_kk);}catch(e){}
+try{var _kk=document.createElement('script');_kk.src=BASE+'../assets/kick.js?v=2';_kk.defer=true;document.head.appendChild(_kk);}catch(e){}
 var BROKER='wss://broker.emqx.io:8084/mqtt';
 var CHARS={
   tamuro:{n:'TAMURO',c:'#ff2040'},kiki:{n:'KIKI',c:'#ffaa00'},keiyo:{n:'KEIYO',c:'#ff33cc'},
