@@ -871,7 +871,7 @@ function handleMsg(topic,d){
     if(d.type==='state'){vanState=Object.assign(vanState,d.state);renderVanState();}
     else if(d.type==='event'){addEvent(d.evt);}
     else if(d.type==='sysToggle'){vanSys[d.sys]=d.state;renderSystems();}
-    else if(d.type==='garage'){vanState.mods=d.mods||{};vanState.cash=d.cash;saveVan();renderGarage();renderVanState();}
+    else if(d.type==='garage'){vanState.mods=d.mods||{};vanState.cash=d.cash;if(d.prices)vanState.prices=d.prices;saveVan();renderGarage();renderVanState();}
     else if(d.type==='netStatus'){if(role!=='mj')applyNetStatus(d.status,true);}
     else if(d.type==='netErr'){if(role!=='mj')spawnFakeErr(d.txt);}
     else if(d.type==='tabVis'){hiddenTabs=new Set(d.hidden||[]);applyTabVisibility();}
@@ -1694,11 +1694,15 @@ var MODS=[
 ];
 var TANKX=[1,1.25,1.5,2];
 /* ── Le garage est lié au compte bancaire CRED//NOIR de Kiki ── */
-var BANK=null;
+var BANK=null,garEdit=false;
+/* prix réglables par le MJ (sinon prix par défaut) */
+function gprice(m,i){var P=vanState.prices&&vanState.prices[m.id];if(P&&P[i]!=null)return P[i];return m.cons?m.c:m.lv[i].c;}
+function garSetPrice(id,i,v){v=Math.max(0,Math.round(+v||0));if(!vanState.prices)vanState.prices={};if(!vanState.prices[id])vanState.prices[id]=[];vanState.prices[id][i]=v;garSync();}
+function garResetPrices(){if(!confirm('Remettre tous les prix par défaut ?'))return;vanState.prices={};garSync();}
 function gmods(){if(!vanState.mods)vanState.mods={};return vanState.mods;}
 function gcash(){return BANK&&BANK.money?(BANK.money.kiki||0):0;}
 function garSync(txt){
-  saveVan();pub(topics.van,{type:'garage',mods:vanState.mods,cash:vanState.cash});
+  saveVan();pub(topics.van,{type:'garage',mods:vanState.mods,cash:vanState.cash,prices:vanState.prices||{}});
   if(txt){var e={type:'info',text:txt,time:nowT()};addEvent(e);pub(topics.van,{type:'event',evt:e});}
   renderGarage();renderVanState();
 }
@@ -1733,8 +1737,8 @@ function garPinKey(k){
 }
 function garBuy(id){
   var m=MODS.filter(function(x){return x.id===id;})[0],mods=gmods(),cur=mods[id]||0,cost,lab;
-  if(m.cons){if(cur>=m.max)return;cost=m.c;lab=m.n+' ×'+(cur+1);}
-  else{if(cur>=m.lv.length)return;cost=m.lv[cur].c;lab=m.n+' niv.'+(cur+1);}
+  if(m.cons){if(cur>=m.max)return;cost=gprice(m,0);lab=m.n+' ×'+(cur+1);}
+  else{if(cur>=m.lv.length)return;cost=gprice(m,cur);lab=m.n+' niv.'+(cur+1);}
   if(!BANK)return garMsg('⚠ Banque CRED//NOIR injoignable — réessaie dans un instant.',true);
   if(gcash()<cost)return garMsg('💳 Solde insuffisant : il faut '+cost+' eb, le compte a '+gcash()+' eb.',true);
   function pay(){
@@ -1751,15 +1755,16 @@ function garMJ(id,d){var m=MODS.filter(function(x){return x.id===id;})[0],mods=g
 function renderGarage(){
   var g=document.getElementById('gar-grid');if(!g)return;
   document.getElementById('gar-cash').innerHTML=BANK?'💳 '+gcash().toLocaleString('fr-FR')+' eb':'💳 …';
-  document.getElementById('gar-mj').innerHTML='CONTRÔLE MJ — les achats sont débités du compte CRED//NOIR de Kiki (gère son argent dans l\'appli Banque). Les boutons « + MJ / − MJ » installent ou retirent gratuitement.';
+  document.getElementById('gar-mj').innerHTML='CONTRÔLE MJ — les achats sont débités du compte CRED//NOIR de Kiki (gère son argent dans l\'appli Banque). Les boutons « + MJ / − MJ » installent ou retirent gratuitement.<br><button class="gar-btn" onclick="garEdit=!garEdit;renderGarage()">'+(garEdit?'✔ TERMINER':'✏ MODIFIER LES PRIX')+'</button>'+(garEdit?'<button class="gar-btn r" onclick="garResetPrices()">↺ PRIX PAR DÉFAUT</button>':'');
   var mods=gmods(),h='';
   MODS.forEach(function(m){
-    var cur=mods[m.id]||0,mx=m.cons?m.max:m.lv.length,done=!m.cons&&cur>=mx,cost=m.cons?m.c:(done?0:m.lv[cur].c);
+    var cur=mods[m.id]||0,mx=m.cons?m.max:m.lv.length,done=!m.cons&&cur>=mx,cost=m.cons?gprice(m,0):(done?0:gprice(m,cur));
     var bars='<div class="gar-lv">'+Array.apply(null,Array(mx)).map(function(_,i){return '<i class="'+(i<cur?'f':'')+'"></i>';}).join('')+'</div>';
     var eff=m.cons?m.e+'<small>En stock : '+cur+' / '+mx+'</small>':(cur?'<b style="color:#00ff88">'+m.lv[cur-1].e+'</b>':'<span style="opacity:.5">Non installé</span>')+(done?'':'<small>Prochain : '+m.lv[cur].e+'</small>');
     var btn=done?'<span style="color:#00ff88;font-size:10px;letter-spacing:2px">✔ NIVEAU MAX</span>':'<button class="gar-btn" '+(gcash()<cost||(m.cons&&cur>=mx)?'disabled':'')+' onclick="garBuy(\''+m.id+'\')">'+(m.cons?'ACHETER':'AMÉLIORER')+' — '+cost+' eb</button>';
     if(m.cons&&cur)btn+='<button class="gar-btn g" onclick="garUse(\''+m.id+'\')">UTILISER</button>';
     if(role==='mj')btn+='<br><button class="gar-btn r" onclick="garMJ(\''+m.id+'\',-1)">− MJ</button><button class="gar-btn g" onclick="garMJ(\''+m.id+'\',1)">+ MJ</button>';
+    if(role==='mj'&&garEdit){var n=m.cons?1:m.lv.length;btn+='<div style="margin-top:8px;padding-top:6px;border-top:1px dashed rgba(255,32,64,.4);font-size:10px;color:#ff8090">PRIX (eb) :'+Array.apply(null,Array(n)).map(function(_,i){return '<label style="display:inline-block;margin:3px 6px 0 0">'+(m.cons?'unité':'niv.'+(i+1))+' <input type="number" min="0" step="50" value="'+gprice(m,i)+'" onchange="garSetPrice(\''+m.id+'\','+i+',this.value)" style="width:70px;background:#111;color:#fff;border:1px solid rgba(255,170,0,.4);border-radius:4px;padding:3px;font-family:inherit"></label>';}).join('')+'</div>';}
     h+='<div class="gar-card '+(cur?'on':'')+'"><h4>'+m.ic+' '+m.n.toUpperCase()+'</h4>'+bars+eff+'<div>'+btn+'</div></div>';
   });
   g.innerHTML=h;
