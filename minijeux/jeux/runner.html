@@ -44,6 +44,12 @@
   .dlc button{margin-top:auto;font:10px 'Orbitron',monospace;letter-spacing:1px;padding:7px;border-radius:5px;cursor:pointer;border:1px solid #ffd400;color:#ffd400;background:rgba(255,212,0,.06)}
   .dlc button.own{border-color:#00ff88;color:#00ff88;background:rgba(0,255,136,.06)}
   .dlc button:disabled{opacity:.35;cursor:default}
+  .ach{display:flex;gap:10px;align-items:center;border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:8px 10px;background:#0b0b16;text-align:left;font-size:10px;color:rgba(255,255,255,.55);line-height:1.45}
+  .ach .ic{font-size:22px;filter:grayscale(1);opacity:.35}.ach.ok{border-color:rgba(255,212,0,.5);background:rgba(255,212,0,.05)}.ach.ok .ic{filter:none;opacity:1}
+  .ach h4{margin:0;font:700 11px 'Orbitron',monospace;letter-spacing:1px;color:#fff}.ach .rw{margin-left:auto;white-space:nowrap;color:#ffd400}
+  .ach .bar{height:4px;background:#1a1a2a;border-radius:2px;margin-top:4px;overflow:hidden}.ach .bar i{display:block;height:100%;background:#ffd400}
+  #ach-toast{position:fixed;left:50%;top:16px;transform:translate(-50%,-140%);z-index:80;background:linear-gradient(90deg,#1a1405,#2a2008);border:1px solid #ffd400;border-radius:10px;padding:10px 18px;font:700 12px 'Orbitron',monospace;letter-spacing:1px;color:#ffd400;box-shadow:0 0 24px rgba(255,212,0,.35);transition:transform .45s cubic-bezier(.3,1.4,.5,1);white-space:nowrap}
+  #ach-toast.on{transform:translate(-50%,0)}#ach-toast small{display:block;font:10px 'Share Tech Mono',monospace;color:#fff;opacity:.8;letter-spacing:1px;margin-top:2px}
   .back{position:fixed;top:12px;left:12px;font-size:10px;letter-spacing:2px;color:rgba(255,255,255,.4);text-decoration:none;border:1px solid rgba(255,255,255,.1);padding:6px 10px;border-radius:4px;}
   .back:hover{color:#ff33cc;border-color:#ff33cc;}
 </style>
@@ -64,7 +70,7 @@
   <div class="overlay" id="ov-dlc">
     <div class="dlc-top"><span style="color:#ff33cc">🛒 NEON RUN — DLC</span><span class="chips">◈ <b id="dlc-c">0</b> puces</span></div>
     <p style="max-width:none">Ramasse les puces ◈ pendant tes courses (+1 puce toutes les 5 s survécues) pour débloquer des DLC.</p>
-    <div class="dlc-tabs"><button data-t="zone" class="on">🌆 ZONES</button><button data-t="skin">🧍 SKINS</button><button data-t="mode">⚙ MODES</button></div>
+    <div class="dlc-tabs"><button data-t="zone" class="on">🌆 ZONES</button><button data-t="skin">🧍 SKINS</button><button data-t="mode">⚙ MODES</button><button data-t="ach">🏆 SUCCÈS</button></div>
     <div class="dlc-list" id="dlc-list"></div>
     <button class="btn" id="b-dlc-close">✔ RETOUR</button>
   </div>
@@ -74,6 +80,7 @@
     <div class="row"><button class="btn" id="b-again">REJOUER</button><button class="btn y" id="b-dlc2">🛒 DLC</button></div>
   </div>
 </div>
+<div id="ach-toast"></div>
 <div class="pad"><button id="p-jump">SAUT ↑</button><button id="p-duck">BAISSER ↓</button></div>
 <script>
 (function(){ /* tout est privé : rien de modifiable depuis la console */
@@ -104,7 +111,36 @@ var MODES={
 };
 var DLC={owned:{},zone:'neon',skin:'neon',hard:false,music:false,night:false},chips=0;
 try{var sv=JSON.parse(localStorage.getItem('neonrun_dlc')||'null');if(sv)DLC=Object.assign(DLC,sv);chips=parseInt(localStorage.getItem('neonrun_chips')||'0',10)||0;}catch(e){}
-function saveDlc(){try{localStorage.setItem('neonrun_dlc',JSON.stringify(DLC));localStorage.setItem('neonrun_chips',String(chips));}catch(e){}}
+/* ═══ SUCCÈS ═══ */
+var ST={runs:0,time:0,chips:0,jumps:0,zones:{}},ACH={};
+try{ST=Object.assign(ST,JSON.parse(localStorage.getItem('neonrun_stats')||'{}'));ACH=JSON.parse(localStorage.getItem('neonrun_ach')||'{}')||{};}catch(e){}
+var R={};/* stats de la course en cours */
+function allSkins(){return Object.keys(SKINS).every(function(k){return owns('skin:'+k);});}
+var ACHS=[
+ ['first','🏁','Premier pas','Terminer une première course.',10,function(){return [ST.runs,1];}],
+ ['crash','💥','Crash test','Se prendre un obstacle en moins de 2 s.',5,function(){return [R.end&&R.t<2?1:0,1];}],
+ ['t10','⏱','Échauffement','Tenir 10 s.',10,function(){return [R.t||0,10];}],
+ ['t30','🏃','Runner confirmé','Tenir 30 s.',25,function(){return [R.t||0,30];}],
+ ['t60','🔥','Légende de la rue','Tenir 60 s.',60,function(){return [R.t||0,60];}],
+ ['t120','⚡','Inarrêtable','Tenir 120 s.',150,function(){return [R.t||0,120];}],
+ ['coins10','🫳','Pickpocket','Ramasser 10 puces en une course.',30,function(){return [R.coins||0,10];}],
+ ['limbo','🪩','Limbo','Passer sous 10 drones, lanternes ou lasers en une course.',30,function(){return [R.under||0,10];}],
+ ['ascete','🧘','Ascète','Tenir 30 s sans ramasser une seule puce.',40,function(){return [R.coins?0:(R.t||0),30];}],
+ ['kabuki','🏮','Sous la pluie','Tenir 30 s à Kabuki Market.',40,function(){return [R.zone==='kabuki'?R.t||0:0,30];}],
+ ['badlands','🌵','Traversée du désert','Tenir 30 s dans les Badlands.',40,function(){return [R.zone==='badlands'?R.t||0:0,30];}],
+ ['arasaka','🏢','Infiltré','Tenir 30 s dans la Tour Arasaka.',40,function(){return [R.zone==='arasaka'?R.t||0:0,30];}],
+ ['hard','💀','Hardcore','Tenir 30 s en mode Hardcore.',80,function(){return [R.hard?R.t||0:0,30];}],
+ ['tourist','🗺','Touriste','Courir dans les 4 zones.',50,function(){return [Object.keys(ST.zones).length,4];}],
+ ['runs25','🔁','Accro','Faire 25 courses.',50,function(){return [ST.runs,25];}],
+ ['jumps','🦘','Kangourou','Sauter 500 fois au total.',40,function(){return [ST.jumps,500];}],
+ ['mogul','💰','Magnat','Gagner 500 puces au total.',100,function(){return [ST.chips,500];}],
+ ['marathon','🏅','Marathon','Courir 10 minutes au total.',60,function(){return [ST.time,600];}],
+ ['wardrobe','👔','Garde-robe','Posséder tous les skins.',100,function(){return [Object.keys(SKINS).filter(function(k){return owns('skin:'+k);}).length,Object.keys(SKINS).length];}]
+];
+var achQ=[],achBusy=false;
+function achToast(a){achQ.push(a);if(achBusy)return;(function nx(){var x=achQ.shift();if(!x){achBusy=false;return;}achBusy=true;var e=document.getElementById('ach-toast');e.innerHTML='🏆 SUCCÈS : '+x[1]+' '+x[2]+'<small>'+x[3]+' · +'+x[4]+' ◈</small>';e.classList.add('on');blip();setTimeout(function(){e.classList.remove('on');setTimeout(nx,450);},2600);})();}
+function checkAch(){var got=0;ACHS.forEach(function(a){if(ACH[a[0]])return;var v=a[5]();if(v[0]>=v[1]){ACH[a[0]]=Date.now();chips+=a[4];got++;achToast(a);}});if(got)saveDlc();}
+function saveDlc(){try{localStorage.setItem('neonrun_stats',JSON.stringify(ST));localStorage.setItem('neonrun_ach',JSON.stringify(ACH));}catch(e){}try{localStorage.setItem('neonrun_dlc',JSON.stringify(DLC));localStorage.setItem('neonrun_chips',String(chips));}catch(e){}}
 function owns(k){return k==='zone:neon'||k==='skin:neon'||!!DLC.owned[k];}
 function Z(){return ZONES[DLC.zone]||ZONES.neon;}
 function SK(){return SKINS[DLC.skin]||SKINS.neon;}
@@ -117,13 +153,13 @@ function initBg(){
 }
 function reset(){
   p={x:70,y:GY,vy:0,duck:false,onGround:true,run:0};
-  obs=[];coins=[];trail=[];runChips=0;speed=DLC.hard?380:260;t=0;dead=false;nextGap=520;
+  obs=[];coins=[];trail=[];runChips=0;R={t:0,coins:0,under:0,zone:DLC.zone,hard:DLC.hard,end:false};speed=DLC.hard?380:260;t=0;dead=false;nextGap=520;
   document.getElementById('hud-c').textContent=chips;
   document.getElementById('hud-t').textContent='0.0 s';
 }
 function jump(){
   if(!running)return;
-  if(p.onGround){p.vy=-JUMP;p.onGround=false;}
+  if(p.onGround){p.vy=-JUMP;p.onGround=false;ST.jumps++;}
 }
 function spawn(){
   var last=obs.length?obs[obs.length-1].x:0;
@@ -158,7 +194,7 @@ function update(dt){
   obs.forEach(function(o){if(o.k==='bob'){o.ph+=dt*3;o.y=GY-38+Math.sin(o.ph)*22;}});
   coins.forEach(function(c){c.x-=speed*dt;c.a+=dt*6;});
   var ph0=p.duck&&p.onGround?20:40;
-  for(var ci=coins.length-1;ci>=0;ci--){var c=coins[ci];if(c.x>p.x-8&&c.x<p.x+28&&c.y>p.y-ph0-8&&c.y<p.y+8){coins.splice(ci,1);runChips+=DLC.hard?2:1;blip();}else if(c.x<-20)coins.splice(ci,1);}
+  for(var ci=coins.length-1;ci>=0;ci--){var c=coins[ci];if(c.x>p.x-8&&c.x<p.x+28&&c.y>p.y-ph0-8&&c.y<p.y+8){coins.splice(ci,1);runChips+=DLC.hard?2:1;R.coins++;blip();}else if(c.x<-20)coins.splice(ci,1);}
   if(Math.floor((t-dt)/5)<Math.floor(t/5))runChips+=1;
   document.getElementById('hud-c').textContent=chips+runChips;
   if(SK().trail||SK().glitch){trail.push({x:p.x,y:p.y,d:p.duck&&p.onGround});if(trail.length>8)trail.shift();}
@@ -167,7 +203,8 @@ function update(dt){
   p.y+=p.vy*dt;
   if(p.y>=GY){p.y=GY;p.vy=0;p.onGround=true;}
   p.run+=dt*speed/22;
-  obs.forEach(function(o){o.x-=speed*dt;});
+  obs.forEach(function(o){o.x-=speed*dt;if(!o.passed&&o.x+o.w<p.x){o.passed=1;if(o.k==='drone'||o.k==='lantern'||o.k==='laser')R.under++;}});
+  R.t=t;if(Math.floor((t-dt)*2)<Math.floor(t*2))checkAch();
   while(obs.length&&obs[0].x+obs[0].w<-10)obs.shift();
   spawn();
   document.getElementById('hud-t').textContent=t.toFixed(1)+' s';
@@ -176,7 +213,8 @@ function update(dt){
 function die(){
   running=false;dead=true;deadAt=Date.now();stopMusic();
   var valid=!(t>realRun*1.03+0.3);
-  if(valid){chips+=runChips;saveDlc();}
+  R.t=t;R.end=true;
+  if(valid){chips+=runChips;ST.runs++;ST.time+=t;ST.chips+=runChips;ST.zones[DLC.zone]=1;checkAch();saveDlc();}
   var score=Math.round(t*10)/10;
   /* contrôle : le temps de jeu ne peut pas dépasser le temps réellement écoulé */
   if(t>realRun*1.03+0.3){document.getElementById('dead-msg').textContent='Partie invalide — score non enregistré.';document.getElementById('ov-dead').classList.add('on');return;}
@@ -267,6 +305,9 @@ var dlcTab='zone';
 function cfgLine(){document.getElementById('cur-cfg').innerHTML='Zone : <b>'+Z().n+'</b> · Skin : <b>'+SK().n+'</b>'+(DLC.hard?' · <b style="color:#ff2040">HARDCORE</b>':'');}
 function renderDlc(){
   document.getElementById('dlc-c').textContent=chips;document.getElementById('hud-c').textContent=chips;
+  if(dlcTab==='ach'){var nOk=ACHS.filter(function(a){return ACH[a[0]];}).length;var keepR=R;R={};
+    document.getElementById('dlc-list').innerHTML='<div style="grid-column:1/-1;font:700 12px Orbitron,monospace;letter-spacing:2px;color:#ffd400">🏆 '+nOk+' / '+ACHS.length+' SUCCÈS</div>'+ACHS.map(function(a){var ok=ACH[a[0]],v=a[5](),pc=Math.min(100,v[0]/v[1]*100);
+      return '<div class="ach'+(ok?' ok':'')+'"><span class="ic">'+a[1]+'</span><div style="flex:1"><h4>'+a[2]+'</h4>'+a[3]+(ok?'':(v[1]>1&&pc>0?'<div class="bar"><i style="width:'+pc+'%"></i></div>':''))+'</div><span class="rw">'+(ok?'✔':'+'+a[4]+' ◈')+'</span></div>';}).join('');R=keepR;return;}
   var L=dlcTab==='zone'?ZONES:dlcTab==='skin'?SKINS:MODES,h='';
   Object.keys(L).forEach(function(k){var it=L[k],key=dlcTab+':'+k,own=owns(key),eq=dlcTab==='mode'?DLC[k]:DLC[dlcTab]===k;
     var pv=dlcTab==='zone'?'<div class="pv" style="background:linear-gradient(180deg,'+it.sky+' 0%,'+it.b+' 70%,'+it.line+' 71%,'+it.gr+' 74%)"></div>':dlcTab==='skin'?'<div class="pv" style="display:flex;align-items:center;justify-content:center;background:#05050a"><div style="width:14px;height:28px;border-radius:3px;background:'+it.c+';box-shadow:0 0 10px '+it.c+'"></div></div>':'';
@@ -277,7 +318,7 @@ function renderDlc(){
     if(!owns(key)){if(chips<it.price)return;chips-=it.price;DLC.owned[key]=1;blip();if(dlcTab==='mode')DLC[k]=true;else DLC[dlcTab]=k;}
     else if(dlcTab==='mode')DLC[k]=!DLC[k];
     else DLC[dlcTab]=k;
-    saveDlc();renderDlc();cfgLine();initBg();};});
+    checkAch();saveDlc();renderDlc();cfgLine();initBg();};});
 }
 function openDlc(){if(running)return;document.getElementById('ov-dead').classList.remove('on');document.getElementById('ov-start').classList.remove('on');document.getElementById('ov-dlc').classList.add('on');renderDlc();}
 function closeDlc(){document.getElementById('ov-dlc').classList.remove('on');document.getElementById('ov-start').classList.add('on');cfgLine();}
