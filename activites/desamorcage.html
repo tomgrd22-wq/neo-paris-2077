@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>DÉSAMORÇAGE — NEO-PARIS 2077</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/mqtt/dist/mqtt.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{background:#07070d;color:#c8c8dc;font-family:'Share Tech Mono',monospace;min-height:100vh;}
+#login{position:fixed;inset:0;z-index:100;background:#07070d;display:flex;align-items:center;justify-content:center;padding:20px;}
+.lw{width:460px;max-width:100%;display:flex;flex-direction:column;gap:12px;padding:30px 26px;border:1px solid rgba(255,60,60,.3);border-radius:6px;background:rgba(25,6,6,.6);}
+.ltitle{font-family:'Orbitron',monospace;font-size:17px;font-weight:900;letter-spacing:3px;color:#ff4040;text-align:center;}
+.lsub{font-size:10px;letter-spacing:4px;color:rgba(255,64,64,.45);text-align:center;margin-bottom:8px;}
+.llabel{font-size:9px;letter-spacing:4px;color:rgba(255,255,255,.3);margin-top:6px;}
+#lcode{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:4px;padding:11px 14px;font-family:'Share Tech Mono',monospace;font-size:13px;color:#e8e8f0;outline:none;letter-spacing:2px;}
+.lgrid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+.lbtn{padding:10px 6px;border-radius:4px;border:1px solid;background:transparent;cursor:pointer;font-family:'Share Tech Mono',monospace;text-align:center;}
+.lbtn b{font-family:'Orbitron',monospace;font-size:10px;font-weight:700;display:block;}
+.lbtn.on{background:rgba(255,255,255,.1);}
+#lgo{border-color:#ff4040;color:#ff4040;margin-top:6px;padding:12px;}
+#lerr{font-size:10px;color:#ff2040;letter-spacing:2px;min-height:14px;text-align:center;}
+.rolecol-kiki{border-color:#ffaa00;color:#ffaa00;}
+.rolecol-hunter{border-color:#00ccff;color:#00ccff;}
+.rolecol-fury{border-color:#00ff88;color:#00ff88;}
+.rolecol-keiyo{border-color:#ff33cc;color:#ff33cc;}
+.rolecol-tamuro{border-color:#ff2040;color:#ff2040;}
+.rolecol-mj{border-color:#e8e8f0;color:#e8e8f0;}
+
+
+#app{display:none;min-height:100vh;flex-direction:column;}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;background:rgba(20,6,6,.9);border-bottom:1px solid rgba(255,64,64,.2);}
+.brand{font-family:'Orbitron',monospace;font-size:13px;font-weight:900;letter-spacing:3px;color:#ff4040;}
+.cdot{width:7px;height:7px;border-radius:50%;background:#00ff88;}.cdot.err{background:#ff2040;}
+.content{flex:1;padding:20px 16px 60px;max-width:980px;margin:0 auto;width:100%;}
+h2{font-family:'Orbitron';font-size:12px;letter-spacing:3px;color:#ff6a6a;margin:18px 0 10px}
+.note{font-size:12px;line-height:1.7;color:rgba(255,255,255,.6)}
+.status{display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap;margin-bottom:16px}
+.lcd{font-family:'Orbitron';font-weight:900;font-size:44px;color:#ff3030;background:#120404;border:2px solid #3a0d0d;border-radius:8px;padding:6px 18px;letter-spacing:4px;text-shadow:0 0 14px #ff0000;min-width:190px;text-align:center}
+.lcd.low{animation:blink .5s infinite}@keyframes blink{50%{opacity:.35}}
+.strikes{display:flex;gap:8px}.strikes i{width:20px;height:20px;border-radius:50%;border:2px solid #5a1a1a;background:#1a0606}.strikes i.on{background:#ff2020;box-shadow:0 0 12px #ff2020;border-color:#ff6060}
+.serial{background:#e8e2cc;color:#111;font-size:12px;padding:6px 10px;border-radius:3px;letter-spacing:2px;transform:rotate(-2deg)}
+/* bombe */
+.bomb{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;background:linear-gradient(160deg,#2a2a2e,#141416);border:3px solid #444;border-radius:14px;padding:14px;box-shadow:inset 0 0 40px rgba(0,0,0,.6),0 20px 50px rgba(0,0,0,.6)}
+@media(max-width:760px){.bomb{grid-template-columns:1fr}}
+.mod{position:relative;background:#1b1b1f;border:2px solid #333;border-radius:8px;padding:12px;min-height:230px}
+.mod h3{font-family:'Orbitron';font-size:10px;letter-spacing:3px;color:rgba(255,255,255,.5);margin-bottom:10px}
+.mod .led{position:absolute;right:10px;top:10px;width:12px;height:12px;border-radius:50%;background:#3a0a0a}.mod.ok .led{background:#00ff66;box-shadow:0 0 10px #00ff66}.mod.ok{border-color:#1d5a32}
+.wire{display:flex;align-items:center;height:30px;cursor:pointer;position:relative}
+.wire:before,.wire:after{content:'';width:10px;height:16px;background:#888;border-radius:2px;flex:none}
+.wire span{flex:1;height:8px;border-radius:4px;margin:0 4px;box-shadow:0 0 0 1px rgba(255,255,255,.28),0 2px 3px rgba(0,0,0,.5)}
+.wire.cut span{background:linear-gradient(90deg,var(--w) 44%,transparent 44% 56%,var(--w) 56%)!important}
+.wire:hover span{filter:brightness(1.3)}
+.syms{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sym{height:72px;border-radius:8px;border:2px solid #555;background:#e9e4d4;color:#111;font-size:34px;cursor:pointer;display:grid;place-items:center;position:relative}
+.sym.p{background:#b8f0c8;border-color:#2c9a50}.sym .n{position:absolute;left:6px;top:4px;font-size:10px;color:#2c9a50}
+.word{font-family:'Orbitron';font-weight:900;text-align:center;background:#06140a;color:#30ff70;border:2px solid #0c3a1a;border-radius:6px;padding:10px;font-size:20px;letter-spacing:4px;text-shadow:0 0 10px #30ff70;margin-bottom:8px}
+.entry{text-align:center;font-family:'Orbitron';font-size:22px;letter-spacing:8px;color:#fff;margin-bottom:8px;min-height:30px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.pad button{height:38px;border-radius:6px;border:1px solid #555;background:#2a2a30;color:#fff;font-family:'Orbitron';font-size:15px;cursor:pointer}.pad button:active{background:#555}
+.lock{pointer-events:none}
+/* manuel */
+.manual{background:#efe9d8;color:#1a1a1a;border-radius:6px;padding:22px;font-family:'Share Tech Mono',monospace;box-shadow:0 20px 50px rgba(0,0,0,.6);position:relative}
+.manual:before{content:'CONFIDENTIEL — ARASAKA SECURITY DIV.';position:absolute;right:16px;top:12px;font-size:9px;letter-spacing:2px;color:#b00}
+.manual h3{font-family:'Orbitron';font-size:14px;letter-spacing:2px;border-bottom:2px solid #1a1a1a;padding-bottom:6px;margin:18px 0 8px}
+.manual p,.manual li{font-size:13px;line-height:1.7}.manual ol{padding-left:20px;margin:4px 0 8px}
+.cols{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}.cols div{border:1px solid #999;border-radius:4px;padding:4px;font-size:22px;line-height:1.5}
+.words{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 10px;font-size:13px}.words b{letter-spacing:1px}
+@media(max-width:600px){.words{grid-template-columns:repeat(2,1fr)}}
+.mj{border:1px dashed rgba(255,255,255,.25);border-radius:10px;padding:14px;margin-bottom:16px}
+.mj select,.mj button{background:#151518;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:8px 12px;font-family:inherit;font-size:12px;margin:3px;cursor:pointer}
+.mj button.go{border-color:#ff4040;color:#ff4040}
+.big{text-align:center;padding:30px 10px}.big h1{font-family:'Orbitron';font-size:34px;letter-spacing:6px}
+.boom{position:fixed;inset:0;z-index:50;pointer-events:none;animation:boom 1.2s ease-out forwards;background:radial-gradient(circle,#fff 0,#ffb030 20%,#ff2000 45%,transparent 70%)}
+@keyframes boom{0%{opacity:1;transform:scale(.2)}60%{opacity:1}100%{opacity:0;transform:scale(2.5)}}
+.shake{animation:shk .4s}@keyframes shk{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+</style>
+<link rel="stylesheet" href="../assets/fx.css"><script defer src="../assets/fx.js"></script>
+</head>
+<body>
+<div id="login">
+  <div class="lw">
+    <div class="ltitle">💣 DÉSAMORÇAGE</div>
+    <div class="lsub">// NEO-PARIS 2077 //</div>
+    <div class="llabel">CODE DE SESSION</div>
+    <input id="lcode" type="text" placeholder="Ex : neo_paris_2077" autocomplete="off">
+    <div class="llabel">RÔLE</div>
+    <div class="lgrid3">
+      <button class="lbtn rolecol-tamuro" data-r="tamuro" onclick="selRole('tamuro')"><b>TAMURO</b></button>
+      <button class="lbtn rolecol-kiki" data-r="kiki" onclick="selRole('kiki')"><b>KIKI</b></button>
+      <button class="lbtn rolecol-fury" data-r="fury" onclick="selRole('fury')"><b>FURY</b></button>
+    </div>
+    <div class="lgrid3">
+      <button class="lbtn rolecol-hunter" data-r="hunter" onclick="selRole('hunter')"><b>MOON</b></button>
+      <button class="lbtn rolecol-keiyo" data-r="keiyo" onclick="selRole('keiyo')"><b>KEIYO</b></button>
+      <button class="lbtn rolecol-mj" data-r="mj" onclick="selRole('mj')"><b>MJ</b></button>
+    </div>
+    <button class="lbtn" id="lgo" onclick="go()">▶ ENTRER</button>
+    <div id="lerr"></div>
+  </div>
+</div>
+<div id="app">
+  <div class="topbar"><div class="brand">💣 DÉSAMORÇAGE</div><div style="display:flex;align-items:center;gap:8px;font-size:10px;letter-spacing:2px;"><span id="conn-lbl">CONNEXION...</span><div class="cdot" id="conn-dot"></div></div></div>
+  <div class="content" id="content"></div>
+</div>
+<script>
+var BROKER='wss://broker.emqx.io:8084/mqtt';
+var role=null,sCode=null,mc=null,topic='';
+var ROLE_LABELS={tamuro:'TAMURO',kiki:'KIKI',fury:'FURY',hunter:'MOON',keiyo:'KEIYO'};
+var cfg=null,st=null,B=null,M=null,entry='';
+var selectedRole=null;
+function selRole(r){selectedRole=r;document.querySelectorAll('.lbtn[data-r]').forEach(function(b){b.classList.toggle('on',b.dataset.r===r);});}
+function go(){
+  var code=document.getElementById('lcode').value.trim().toLowerCase().replace(/\s+/g,'_');
+  if(!code||code.length<3){document.getElementById('lerr').textContent='Code trop court';return;}
+  if(!selectedRole){document.getElementById('lerr').textContent='Choisis un rôle';return;}
+  role=selectedRole;sCode=code;topic='spectre_bombe_v1_'+code;
+  document.getElementById('login').style.display='none';document.getElementById('app').style.display='flex';
+  render();connectMQTT();setInterval(tick,250);
+}
+function connectMQTT(){
+  try{
+    mc=mqtt.connect(BROKER,{clientId:'bo'+Date.now()+Math.random().toString(36).slice(2,5),clean:true,connectTimeout:8000,reconnectPeriod:4000});
+    mc.on('connect',function(){mc.subscribe([topic+'/cfg',topic+'/st']);document.getElementById('conn-lbl').textContent='EN LIGNE';document.getElementById('conn-dot').className='cdot';});
+    mc.on('message',function(t,p){if(!p||!p.length)return;try{var d=JSON.parse(p.toString());
+      if(t===topic+'/cfg'){var newGame=!cfg||cfg.seed!==d.seed;cfg=d;if(newGame){B=bomb(cfg.seed);M=manualData(cfg.seed);entry='';if(!st||st.seed!==cfg.seed)st=fresh();}render();}
+      else if(t===topic+'/st'){var was=st&&st.end;st=d;if(st.end&&!was)endFx(st.end);render();}
+    }catch(e){}});
+    mc.on('offline',function(){document.getElementById('conn-lbl').textContent='HORS LIGNE';document.getElementById('conn-dot').className='cdot err';});
+  }catch(e){}
+}
+function pubCfg(){if(mc&&mc.connected)mc.publish(topic+'/cfg',JSON.stringify(cfg),{retain:true});}
+function pubSt(){if(mc&&mc.connected)mc.publish(topic+'/st',JSON.stringify(st),{retain:true});}
+function esc(s){return String(s).replace(/</g,'&lt;');}
+
+/* ═════ génération déterministe (même graine → même bombe et même manuel pour tous) ═════ */
+function rng(seed){var a=seed>>>0;return function(){a=(a+0x6D2B79F5)>>>0;var t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
+var COLORS={rouge:'#e02424',bleu:'#2470e0',jaune:'#f0d020',blanc:'#f2f2f2',noir:'#111'};
+var GLYPHS=['Ϟ','Ѫ','ψ','Ж','Ω','☉','¶','ƛ','Ҩ','‽','☊','♆','⌘','Ѯ','ϗ','★','☍','⚶','♄','⍟','⌬','⎈','☤','⚚','⟁','⧖','◬','⏃'];
+var WORDS=['NÉON','CHROME','RUSH','GLITCH','SPECTRE','ORACLE','BRAISE','SILICE','CORBEAU','VOLT','MIRAGE','RONIN','PRISME','ÉCHO','NOVA','VERTIGE'];
+function manualData(seed){
+  var R=rng(seed*7+3),g=GLYPHS.slice(),cols=[];
+  for(var c=0;c<4;c++){var col=[];while(col.length<7){var x=g[Math.floor(R()*g.length)];if(col.indexOf(x)<0)col.push(x);}cols.push(col);}
+  var codes={};WORDS.forEach(function(w){codes[w]=String(1000+Math.floor(R()*9000));});
+  return {cols:cols,codes:codes};
+}
+function bomb(seed){
+  var R=rng(seed),m=manualData(seed);
+  var serial='';for(var i=0;i<5;i++)serial+='ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(R()*24)];serial+=Math.floor(R()*10);
+  var n=4+Math.floor(R()*3),K=Object.keys(COLORS),wires=[];for(var j=0;j<n;j++)wires.push(K[Math.floor(R()*K.length)]);
+  var ci=Math.floor(R()*4),col=m.cols[ci],pick=[];
+  for(var tries=0;tries<200;tries++){pick=[];var pool=col.slice();while(pick.length<4)pick.push(pool.splice(Math.floor(R()*pool.length),1)[0]);
+    var amb=m.cols.some(function(o,k){return k!==ci&&pick.every(function(s){return o.indexOf(s)>=0;});});if(!amb)break;}
+  var order=pick.slice().sort(function(a,b){return col.indexOf(a)-col.indexOf(b);});
+  var word=WORDS[Math.floor(R()*WORDS.length)];
+  return {serial:serial,wires:wires,wireSol:wireRule(wires,serial),syms:pick,symSol:order,word:word,code:m.codes[word]};
+}
+function cnt(w,c){return w.filter(function(x){return x===c;}).length;}
+function lastIdx(w,c){return w.lastIndexOf(c);}
+function wireRule(w,serial){
+  var odd=(+serial.slice(-1))%2===1,n=w.length;
+  if(n===4){if(!cnt(w,'rouge'))return 1;if(w[3]==='blanc')return 3;if(cnt(w,'bleu')>1)return lastIdx(w,'bleu');return 0;}
+  if(n===5){if(w[4]==='noir'&&odd)return 3;if(cnt(w,'rouge')===1&&cnt(w,'jaune')>1)return 0;if(!cnt(w,'noir'))return 1;return 0;}
+  if(!cnt(w,'jaune')&&odd)return 2;if(cnt(w,'jaune')===1&&cnt(w,'blanc')>1)return 3;if(!cnt(w,'rouge'))return 5;return 3;
+}
+function fresh(){return {seed:cfg?cfg.seed:0,cut:[],pressed:[],strikes:0,ok:{w:false,s:false,c:false},end:null,left:null};}
+function left(){if(!cfg||!cfg.start)return cfg?cfg.dur:0;if(st&&st.end)return st.left||0;return Math.max(0,cfg.dur-(Date.now()-cfg.start)/1000-(st?st.strikes*15:0));}
+function fmt(s){s=Math.ceil(s);return Math.floor(s/60)+':'+('0'+s%60).slice(-2);}
+
+/* ═════ actions du démineur ═════ */
+function amDem(){return cfg&&cfg.start&&role===cfg.dem&&st&&!st.end;}
+function strike(){st.strikes++;bzz();var b=document.querySelector('.bomb');if(b){b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');}if(st.strikes>=3)finish('boom');}
+function checkWin(){if(st.ok.w&&st.ok.s&&st.ok.c)finish('ok');}
+function finish(r){st.end=r;st.left=left();endFx(r);}
+function cutWire(i){if(!amDem()||st.ok.w||st.cut.indexOf(i)>=0)return;st.cut.push(i);if(i===B.wireSol){st.ok.w=true;ding();checkWin();}else strike();pubSt();render();}
+function pressSym(s){if(!amDem()||st.ok.s||st.pressed.indexOf(s)>=0)return;var need=B.symSol[st.pressed.length];if(s===need){st.pressed.push(s);if(st.pressed.length===4){st.ok.s=true;ding();checkWin();}else tic();}else{st.pressed=[];strike();}pubSt();render();}
+function key(k){if(!amDem()||st.ok.c)return;if(k==='C'){entry='';render();return;}if(k==='OK'){if(entry===B.code){st.ok.c=true;ding();checkWin();}else strike();entry='';pubSt();render();return;}if(entry.length<4){entry+=k;tic();render();}}
+
+/* ═════ sons ═════ */
+var AC=null;function tone(f,d,t,v){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();var o=AC.createOscillator(),g=AC.createGain();o.type=t||'square';o.frequency.value=f;g.gain.value=v||.05;o.connect(g);g.connect(AC.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.stop(AC.currentTime+d);}catch(e){}}
+function tic(){tone(1400,.03);}function ding(){tone(880,.15,'triangle');setTimeout(function(){tone(1320,.25,'triangle');},120);}function bzz(){tone(90,.45,'sawtooth',.12);}
+function endFx(r){if(r==='boom'){var b=document.createElement('div');b.className='boom';document.body.appendChild(b);setTimeout(function(){b.remove();},1300);tone(50,1.2,'sawtooth',.25);}else{ding();setTimeout(ding,300);}}
+var lastBeep=0;
+function tick(){
+  var el=document.getElementById('lcd');if(!el||!cfg)return;var l=left();el.textContent=fmt(l);el.classList.toggle('low',l<30&&!(st&&st.end));
+  if(cfg.start&&st&&!st.end&&Math.floor(l)!==lastBeep){lastBeep=Math.floor(l);if(l<30||lastBeep%2===0)tone(l<30?2000:1600,.025,'square',.03);}
+  if(cfg.start&&st&&!st.end&&l<=0&&(role===cfg.dem||role==='mj')){finish('boom');pubSt();render();}
+}
+
+/* ═════ MJ ═════ */
+function mjNew(){
+  var dem=document.getElementById('mj-dem').value,dur=+document.getElementById('mj-dur').value;
+  cfg={seed:Math.floor(Math.random()*1e9),dem:dem,dur:dur,start:0};B=bomb(cfg.seed);M=manualData(cfg.seed);st=fresh();entry='';pubCfg();pubSt();render();
+}
+function mjStart(){if(!cfg)return;cfg.start=Date.now();st=fresh();pubCfg();pubSt();render();}
+function mjStop(){if(!cfg)return;cfg=null;st=null;if(mc&&mc.connected){mc.publish(topic+'/cfg','',{retain:true});mc.publish(topic+'/st','',{retain:true});}render();}
+
+/* ═════ affichage ═════ */
+function status(){
+  if(!cfg)return '';
+  return '<div class="status"><div class="lcd" id="lcd">'+fmt(left())+'</div><div><div style="font-size:9px;letter-spacing:3px;color:rgba(255,255,255,.4);margin-bottom:4px">ERREURS</div><div class="strikes">'+[0,1,2].map(function(i){return '<i class="'+(st&&st.strikes>i?'on':'')+'"></i>';}).join('')+'</div></div><div style="font-size:11px;letter-spacing:2px;color:rgba(255,255,255,.55)">DÉMINEUR : <b style="color:#fff">'+(ROLE_LABELS[cfg.dem]||'?')+'</b></div></div>';
+}
+function bombHtml(show){
+  var lock=!amDem()?' lock':'',okW=st&&st.ok.w,okS=st&&st.ok.s,okC=st&&st.ok.c;
+  var h='<div class="bomb'+lock+'">';
+  h+='<div class="mod'+(okW?' ok':'')+'"><div class="led"></div><h3>CÂBLES</h3>'+B.wires.map(function(c,i){var cut=st&&st.cut.indexOf(i)>=0;return '<div class="wire'+(cut?' cut':'')+'" style="--w:'+COLORS[c]+'" onclick="cutWire('+i+')"><span style="background:'+COLORS[c]+'"></span></div>';}).join('')
+    +'<div style="margin-top:10px"><span class="serial">N° SÉRIE : '+B.serial+'</span></div></div>';
+  h+='<div class="mod'+(okS?' ok':'')+'"><div class="led"></div><h3>SYMBOLES</h3><div class="syms">'+B.syms.map(function(s){var k=st?st.pressed.indexOf(s):-1;return '<div class="sym'+(k>=0?' p':'')+'" onclick="pressSym(\''+s+'\')">'+(k>=0?'<span class="n">'+(k+1)+'</span>':'')+s+'</div>';}).join('')+'</div></div>';
+  h+='<div class="mod'+(okC?' ok':'')+'"><div class="led"></div><h3>VERROU VERBAL</h3><div class="word">'+B.word+'</div><div class="entry">'+(okC?'✔':entry.replace(/./g,'•')||'&nbsp;')+'</div><div class="pad">'+['1','2','3','4','5','6','7','8','9','C','0','OK'].map(function(k){return '<button onclick="key(\''+k+'\')">'+k+'</button>';}).join('')+'</div></div>';
+  h+='</div>';
+  if(show)h+='<div class="note" style="margin-top:10px;color:#ffaa00">MJ — solution : couper le câble n°'+(B.wireSol+1)+' · symboles '+B.symSol.join(' → ')+' · code '+B.code+'</div>';
+  return h;
+}
+function manualHtml(){
+  var h='<div class="manual"><div style="font-family:Orbitron;font-weight:900;font-size:18px;letter-spacing:3px">MANUEL DE DÉSAMORÇAGE</div><div style="font-size:11px;margin-top:4px">Ne montrez pas ce document au démineur. Décrivez, posez des questions, guidez-le.</div>';
+  h+='<h3>MODULE 1 — CÂBLES</h3><p>Un seul câble doit être coupé. Les câbles se comptent <b>de haut en bas</b>. Demande le nombre de câbles, leurs couleurs et le dernier chiffre du numéro de série.</p>'
+   +'<p><b>4 câbles :</b></p><ol><li>Aucun câble rouge → couper le <b>2e</b>.</li><li>Sinon, si le dernier câble est blanc → couper le <b>dernier</b>.</li><li>Sinon, s\'il y a plus d\'un câble bleu → couper le <b>dernier bleu</b>.</li><li>Sinon → couper le <b>1er</b>.</li></ol>'
+   +'<p><b>5 câbles :</b></p><ol><li>Le dernier câble est noir ET le numéro de série finit par un chiffre impair → couper le <b>4e</b>.</li><li>Sinon, s\'il y a exactement un rouge et plus d\'un jaune → couper le <b>1er</b>.</li><li>Sinon, s\'il n\'y a aucun noir → couper le <b>2e</b>.</li><li>Sinon → couper le <b>1er</b>.</li></ol>'
+   +'<p><b>6 câbles :</b></p><ol><li>Aucun jaune ET numéro de série impair → couper le <b>3e</b>.</li><li>Sinon, s\'il y a exactement un jaune et plus d\'un blanc → couper le <b>4e</b>.</li><li>Sinon, s\'il n\'y a aucun rouge → couper le <b>dernier</b>.</li><li>Sinon → couper le <b>4e</b>.</li></ol>';
+  h+='<h3>MODULE 2 — SYMBOLES</h3><p>Les 4 symboles de la bombe se trouvent tous dans <b>une seule</b> colonne ci-dessous. Ils doivent être pressés <b>dans l\'ordre où ils apparaissent dans cette colonne, de haut en bas</b>. Une erreur remet le module à zéro.</p><div class="cols">'
+   +M.cols.map(function(c){return '<div>'+c.join('<br>')+'</div>';}).join('')+'</div>';
+  h+='<h3>MODULE 3 — VERROU VERBAL</h3><p>L\'écran affiche un mot. Donne au démineur le code à 4 chiffres correspondant, puis il valide avec OK.</p><div class="words">'
+   +WORDS.map(function(w){return '<div><b>'+w+'</b> — '+M.codes[w]+'</div>';}).join('')+'</div>';
+  h+='<h3>EN CAS D\'ERREUR</h3><p>Chaque erreur fait perdre <b>15 secondes</b>. À la <b>3e erreur</b>, la bombe explose.</p></div>';
+  return h;
+}
+function render(){
+  var c=document.getElementById('content');if(!c)return;var h='';
+  if(role==='mj'){
+    h+='<div class="mj"><b style="letter-spacing:2px">CONTRÔLE MJ</b><br>Démineur : <select id="mj-dem">'+Object.keys(ROLE_LABELS).map(function(k){return '<option value="'+k+'"'+(cfg&&cfg.dem===k?' selected':'')+'>'+ROLE_LABELS[k]+'</option>';}).join('')+'</select>'
+      +' Temps : <select id="mj-dur">'+[[180,'3 min'],[300,'5 min'],[480,'8 min']].map(function(o){return '<option value="'+o[0]+'"'+(cfg&&cfg.dur===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select><br>'
+      +'<button onclick="mjNew()">🎲 NOUVELLE BOMBE</button><button class="go" onclick="mjStart()" '+(cfg&&!cfg.start?'':'disabled')+'>▶ DÉCLENCHER LE COMPTE À REBOURS</button><button onclick="mjStop()">✕ ARRÊTER</button>'
+      +'<div class="note" style="margin-top:6px">Le démineur voit la bombe, les autres joueurs voient le manuel. Ils doivent se parler pour la désamorcer.</div></div>';
+  }
+  if(!cfg){h+='<div class="big"><h1 style="color:#ff4040">EN ATTENTE</h1><div class="note">Le MJ prépare un colis piégé…</div></div>';c.innerHTML=h;return;}
+  if(st&&st.end){h+='<div class="big"><h1 style="color:'+(st.end==='ok'?'#00ff88':'#ff3030')+'">'+(st.end==='ok'?'BOMBE DÉSAMORCÉE':'💥 BOUM')+'</h1><div class="note">'+(st.end==='ok'?'Temps restant : '+fmt(st.left)+' · erreurs : '+st.strikes:'La bombe a explosé. Le MJ décide des dégâts.')+'</div></div>';}
+  h+=status();
+  if(!cfg.start&&!(st&&st.end)&&role!=='mj')h+='<div class="note" style="text-align:center;margin-bottom:12px">'+(role===cfg.dem?'Tu es le <b>démineur</b>. Tu verras la bombe, mais pas le manuel.':'Tu as le <b>manuel</b>. Guide '+ROLE_LABELS[cfg.dem]+' : il voit la bombe, pas toi.')+' Attends le signal du MJ.</div>';
+  if(role==='mj'){h+=bombHtml(true)+'<h2>MANUEL (vue des équipiers)</h2>'+manualHtml();}
+  else if(role===cfg.dem){if(cfg.start||st&&st.end)h+=bombHtml(false);}
+  else h+=manualHtml();
+  c.innerHTML=h;
+}
+(function(){
+  var params=new URLSearchParams(window.location.search),codeParam=params.get('code'),roleParam=params.get('role');
+  if(codeParam){var lc=document.getElementById('lcode');if(lc)lc.value=codeParam;}
+  if(roleParam)selRole(roleParam);
+  if(codeParam&&roleParam){setTimeout(function(){go();},50);}
+})();
+</script>
+</body>
+</html>
