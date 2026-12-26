@@ -41,7 +41,35 @@ html,body{background:#07070d;color:#c8c8dc;font-family:'Share Tech Mono',monospa
 .sect-lbl{font-size:9px;letter-spacing:4px;color:rgba(255,255,255,.3);align-self:flex-start;}
 .dealer-zone{width:100%;display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(255,255,255,.02);}
 .dealer-name{font-family:'Orbitron',monospace;font-size:11px;letter-spacing:3px;color:rgba(255,255,255,.5);}
-.hand-row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;min-height:76px;}
+.hand-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;min-height:100px;padding:6px 0;}
+.pc{position:relative;width:68px;height:96px;border-radius:7px;background:linear-gradient(160deg,#fffdf8,#f1ece0);color:#16161a;box-shadow:0 3px 8px rgba(0,0,0,.55),inset 0 0 0 1px rgba(0,0,0,.12);font-family:Georgia,'Times New Roman',serif;flex:none;user-select:none}
+.pc.red{color:#c4102b}
+.pc .ix{position:absolute;display:flex;flex-direction:column;align-items:center;line-height:.95;font-weight:700}
+.pc .ix b{font-size:15px;letter-spacing:-1px}.pc .ix i{font-style:normal;font-size:12px}
+.pc .ix.tl{left:4px;top:4px}.pc .ix.br{right:4px;bottom:4px;transform:rotate(180deg)}
+.pc .pips{position:absolute;left:23px;right:23px;top:15px;bottom:15px}
+.pc .pip{position:absolute;font-size:14px;line-height:1;transform:translate(-50%,-50%)}
+.pc .pip.dn{transform:translate(-50%,-50%) rotate(180deg)}
+.pc .ace{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:40px}
+.pc .face{position:absolute;left:13px;right:13px;top:13px;bottom:13px;border:1.5px solid currentColor;border-radius:3px;overflow:hidden;background:linear-gradient(180deg,#f7e7b0,#efd28a 50%,#f7e7b0)}
+.pc .face svg{width:100%;height:100%;display:block}
+.pc.back{background:#f5f1e6;padding:4px}
+.pc.back::before{content:'';position:absolute;inset:4px;border-radius:4px;background:repeating-linear-gradient(45deg,#8e1b2e 0 3px,#b4243b 3px 6px),#a01f33;box-shadow:inset 0 0 0 2px #f5f1e6,inset 0 0 0 3px #8e1b2e}
+.pc.back::after{content:'◆';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#f5d9a0;font-size:20px;text-shadow:0 0 4px rgba(0,0,0,.4)}
+.pc.deal{animation:dealIn .45s cubic-bezier(.2,.8,.3,1.1) both}
+@keyframes dealIn{from{opacity:0;transform:translate(-60px,-80px) rotate(-25deg) scale(.8)}}
+@media(max-width:520px){.pc{width:56px;height:80px}.pc .pips{left:19px;right:19px;top:12px;bottom:12px}.pc .pip{font-size:11px}.pc .ix b{font-size:13px}.pc .ix i{font-size:10px}.pc .ace{font-size:32px}.pc .face{left:11px;right:11px;top:11px;bottom:11px}}
+.coach{width:100%;border:1px solid #ffc83c;border-radius:10px;background:linear-gradient(135deg,rgba(255,200,60,.10),rgba(255,200,60,.03));padding:12px 14px;text-align:left}
+.coach .ct{font-family:'Orbitron',monospace;font-size:11px;letter-spacing:2px;color:#ffc83c;margin-bottom:6px}
+.coach .cx{font-size:13px;line-height:1.6;color:#f2ecd9}
+.coach .cx b{color:#fff}.coach .cx .g{color:#00ff88}.coach .cx .r{color:#ff4060}.coach .cx .y{color:#ffc83c}
+.coach ul{margin:6px 0 0;padding-left:18px}
+#coach-toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-150%);z-index:99;max-width:min(560px,92vw);background:#1b1506;border:1px solid #ffc83c;border-radius:10px;padding:10px 16px;font-size:13px;line-height:1.5;color:#f2ecd9;box-shadow:0 0 24px rgba(255,200,60,.3);transition:transform .45s cubic-bezier(.3,1.3,.5,1)}
+#coach-toast.on{transform:translate(-50%,0)}
+#coach-toast ul{margin:4px 0;padding-left:18px}#coach-toast .ct{font-family:'Orbitron',monospace;font-size:10px;letter-spacing:2px;color:#ffc83c;margin-bottom:3px}
+#coach-toast b{color:#fff}#coach-toast .g{color:#00ff88}#coach-toast .r{color:#ff4060}#coach-toast .y{color:#ffc83c}
+.mj-btn.hint{box-shadow:0 0 0 2px #ffc83c,0 0 18px rgba(255,200,60,.5);animation:hintGlow 1.2s ease-in-out infinite}
+@keyframes hintGlow{50%{box-shadow:0 0 0 2px #ffc83c,0 0 30px rgba(255,200,60,.85)}}
 .card{width:48px;height:68px;border-radius:6px;background:#f0f0f5;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Orbitron',monospace;font-weight:900;font-size:16px;box-shadow:0 2px 6px rgba(0,0,0,.4);border:2px solid #fff;}
 .card.red{color:#c81030;}
 .card .suit{font-size:18px;}
@@ -75,9 +103,9 @@ html,body{background:#07070d;color:#c8c8dc;font-family:'Share Tech Mono',monospa
 .trow{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:6px;background:rgba(255,255,255,.03);font-size:11px;}
 .trow .rname{font-family:'Orbitron',monospace;font-weight:700;letter-spacing:1px;}
 .mini-cards{display:flex;gap:3px;}
-.mc{width:20px;height:28px;border-radius:3px;background:#f0f0f5;color:#111;font-size:8px;display:flex;align-items:center;justify-content:center;font-weight:900;}
+.mc{position:relative;width:26px;height:36px;border-radius:3px;background:linear-gradient(160deg,#fffdf8,#ece6d8);color:#16161a;font:700 9px Georgia,serif;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;box-shadow:0 1px 3px rgba(0,0,0,.5)}.mc i{font-style:normal;font-size:12px}
 .mc.red{color:#c81030;}
-.mc.hid{background:#25253d;}
+.mc.hid{background:repeating-linear-gradient(45deg,#8e1b2e 0 2px,#b4243b 2px 4px);color:transparent;box-shadow:inset 0 0 0 2px #f5f1e6}
 
 .mj-panel{width:100%;display:flex;flex-direction:column;gap:10px;}
 .mj-btn{padding:14px;border:2px solid #00ff88;border-radius:8px;background:rgba(0,255,136,.08);color:#00ff88;font-family:'Orbitron',monospace;font-size:13px;font-weight:700;letter-spacing:1px;cursor:pointer;}
@@ -244,18 +272,41 @@ function handValue(hand){
   return total;
 }
 function isBlackjack(hand){return hand.length===2&&handValue(hand)===21;}
-function cardHTML(c,cls){
-  var red=(c.s==='♥'||c.s==='♦');
-  return '<div class="'+(cls||'card')+(red?' red':'')+'"><div>'+c.r+'</div><div class="suit">'+c.s+'</div></div>';
+/* ── cartes réalistes : index dans les coins, pips placés comme sur un vrai jeu, figures dessinées ── */
+var PIPS={2:[[1,0],[1,1]],3:[[1,0],[1,.5],[1,1]],4:[[0,0],[2,0],[0,1],[2,1]],5:[[0,0],[2,0],[1,.5],[0,1],[2,1]],
+  6:[[0,0],[2,0],[0,.5],[2,.5],[0,1],[2,1]],7:[[0,0],[2,0],[1,.25],[0,.5],[2,.5],[0,1],[2,1]],8:[[0,0],[2,0],[1,.25],[0,.5],[2,.5],[1,.75],[0,1],[2,1]],
+  9:[[0,0],[2,0],[0,1/3],[2,1/3],[1,.5],[0,2/3],[2,2/3],[0,1],[2,1]],10:[[0,0],[2,0],[1,1/6],[0,1/3],[2,1/3],[0,2/3],[2,2/3],[1,5/6],[0,1],[2,1]]};
+function faceSVG(r,red){
+  var c=red?'#c4102b':'#1d2c6b',c2=red?'#1d2c6b':'#c4102b';
+  var hat=r==='K'?'<path d="M14 15 L17 7 L21 12 L25 5 L29 12 L33 7 L36 15Z" fill="#e0a82e" stroke="#7a5310" stroke-width=".8"/>'
+         :r==='Q'?'<path d="M15 15 Q25 3 35 15Z" fill="#e0a82e" stroke="#7a5310" stroke-width=".8"/><circle cx="25" cy="7" r="1.8" fill="'+c2+'"/>'
+         :'<path d="M15 15 L35 15 L32 9 L18 9Z" fill="'+c2+'"/><path d="M33 9 Q40 2 38 12" stroke="#e0a82e" stroke-width="1.6" fill="none"/>';
+  var half='<g>'+hat+'<circle cx="25" cy="20" r="6.5" fill="#f3d2b0" stroke="#5a3a20" stroke-width=".6"/>'
+    +(r==='K'?'<path d="M19 22 Q25 31 31 22 L30 27 Q25 31 20 27Z" fill="#6b4a2a"/>':'')
+    +'<path d="M9 50 Q10 31 25 29 Q40 31 41 50Z" fill="'+c+'"/><path d="M20 30 L25 50 L30 30" fill="#e0a82e"/>'
+    +'<path d="M12 38 L38 38" stroke="#fff" stroke-width="1" opacity=".6"/></g>';
+  return '<svg viewBox="0 0 50 100" preserveAspectRatio="none">'+half+'<g transform="rotate(180 25 50)">'+half+'</g><line x1="4" y1="50" x2="46" y2="50" stroke="'+c+'" stroke-width=".6"/></svg>';
 }
+var SEEN={};
+function cardHTML(c,owner,idx){
+  var red=(c.s==='♥'||c.s==='♦'),key=(owner||'')+':'+idx+':'+c.r+c.s,anim='';
+  if(owner!=null&&!SEEN[key]){SEEN[key]=1;anim=' deal';}
+  var ix='<div class="ix tl"><b>'+c.r+'</b><i>'+c.s+'</i></div><div class="ix br"><b>'+c.r+'</b><i>'+c.s+'</i></div>',mid;
+  if(c.r==='A')mid='<div class="ace">'+c.s+'</div>';
+  else if(c.r==='J'||c.r==='Q'||c.r==='K')mid='<div class="face">'+faceSVG(c.r,red)+'</div>';
+  else mid='<div class="pips">'+PIPS[+c.r].map(function(q){return '<span class="pip'+(q[1]>.5?' dn':'')+'" style="left:'+(q[0]*50)+'%;top:'+(q[1]*100)+'%">'+c.s+'</span>';}).join('')+'</div>';
+  return '<div class="pc'+(red?' red':'')+anim+'" style="animation-delay:'+(anim?(idx*0.08):0)+'s">'+ix+mid+'</div>';
+}
+function backHTML(owner,idx){var key=(owner||'')+':'+idx+':back',anim='';if(!SEEN[key]){SEEN[key]=1;anim=' deal';}return '<div class="pc back'+anim+'"></div>';}
 function miniCardHTML(c){
   if(!c)return '<div class="mc hid">?</div>';
   var red=(c.s==='♥'||c.s==='♦');
-  return '<div class="mc'+(red?' red':'')+'">'+c.r+c.s+'</div>';
+  return '<div class="mc"'+(red?' style="color:#c4102b"':'')+'>'+c.r+'<i>'+c.s+'</i></div>';
 }
 
 // ---- MJ actions ----
 function startBetting(){
+  SEEN={};
   state.phase='betting';
   state.deck=state.deck.length<20?newDeck():state.deck;
   state.dealer={hand:[],revealed:false};
@@ -310,14 +361,13 @@ function advanceToNextActive(){
   dealerTurn();
 }
 function dealerTurn(){
+  /* le croupier (MJ) joue lui-même : retourner sa carte, tirer, puis terminer */
   state.phase='dealerTurn';
-  state.dealer.revealed=true;
-  var anyoneLeft=state.turnOrder.some(function(r){return state.players[r].status==='stand'||state.players[r].status==='blackjack'||state.players[r].status==='double';});
-  if(anyoneLeft){
-    while(handValue(state.dealer.hand)<17){state.dealer.hand.push(draw());}
-  }
-  resolveResults();
+  state.log.push({t:'Au croupier de jouer.'});
 }
+function mjReveal(){if(state.phase!=='dealerTurn')return;state.dealer.revealed=true;state.log.push({t:'Le croupier retourne sa carte : '+handValue(state.dealer.hand)+'.'});pushState();render();}
+function mjDealerHit(){if(state.phase!=='dealerTurn'||!state.dealer.revealed)return;state.dealer.hand.push(draw());pushState();render();}
+function mjResolve(){if(state.phase!=='dealerTurn')return;state.dealer.revealed=true;resolveResults();}
 function resolveResults(){
   var dv=handValue(state.dealer.hand);
   var dBust=dv>21;
@@ -404,8 +454,8 @@ function dealerZone(){
   if(hand.length===0){cardsHTML='<div class="hand-val" style="color:rgba(255,255,255,.3);">—</div>';}
   else{
     hand.forEach(function(cd,i){
-      if(i===1&&!state.dealer.revealed){cardsHTML+='<div class="card hidden">?</div>';}
-      else{cardsHTML+=cardHTML(cd);}
+      if(i===1&&!state.dealer.revealed){cardsHTML+=backHTML('d',i);}
+      else{cardsHTML+=cardHTML(cd,'d',i);}
     });
   }
   var valLbl='';
@@ -454,7 +504,7 @@ function renderPlayer(c){
   var myVal=handValue(p.hand);
   html+='<div class="my-zone">'
     +'<div class="chips-row">JETONS : <b>'+p.chips+' eb</b><span style="color:#ffc83c;">MISE : '+p.bet+' eb</span></div>'
-    +'<div class="hand-row">'+p.hand.map(function(cd){return cardHTML(cd);}).join('')+'</div>'
+    +'<div class="hand-row">'+p.hand.map(function(cd,i){return cardHTML(cd,role,i);}).join('')+'</div>'
     +'<div class="hand-val'+(myVal>21?' bust':isBlackjack(p.hand)?' bj':'')+'">'+myVal+'</div>';
   if(state.phase==='playing'&&p.status==='playing'){
     if(myTurn()){
@@ -487,6 +537,7 @@ function resetBet(){
 }
 function renderMJ(c){
   var html='<div class="mj-panel">';
+  var co=coach();html+='<div class="coach"><div class="ct">🎩 CONSEIL DU CROUPIER — visible par toi seul</div><div class="cx">'+co.html+'</div></div>';coachToast(co);
   html+=dealerZone();
   html+='<div class="phase-lbl">JOUEURS PRÉSENTS CE SOIR</div>';
   html+='<div style="display:flex;gap:8px;flex-wrap:wrap;">'+ROLES.map(function(r){
@@ -506,16 +557,21 @@ function renderMJ(c){
   }).join('')+'</div>';
   if(state.phase==='lobby'){
     html+='<div class="phase-lbl">TABLE FERMÉE</div>';
-    html+='<button class="mj-btn" onclick="startBetting()">▶ OUVRIR LA TABLE</button>';
+    html+='<button class="mj-btn hint" onclick="startBetting()">▶ OUVRIR LA TABLE</button>';
   } else if(state.phase==='betting'){
     html+='<div class="phase-lbl">MISES EN COURS</div>';
     html+='<div class="table-strip">'+activeRoles.map(function(r){
       var p=state.players[r];
       return '<div class="trow"><span class="rname" style="color:'+ROLE_COLORS[r]+';">'+ROLE_LABELS[r]+'</span><span>'+p.bet+' eb'+(p.status==='ready'?' ✔':'')+' — '+p.chips+' eb dispo</span></div>';
     }).join('')+'</div>';
-    html+='<button class="mj-btn" onclick="dealRound()">🂠 DISTRIBUER LES CARTES</button>';
+    html+='<button class="mj-btn'+(activeRoles.some(function(r){return state.players[r].bet>0;})?' hint':'')+'" onclick="dealRound()">🂠 DISTRIBUER LES CARTES</button>';
   } else if(state.phase==='playing'||state.phase==='dealerTurn'){
-    html+='<div class="phase-lbl">'+(state.phase==='dealerTurn'?'LE CROUPIER JOUE':'TOUR : '+ROLE_LABELS[state.turnOrder[state.activeIdx]])+'</div>';
+    if(state.phase==='dealerTurn'){var dv0=handValue(state.dealer.hand),alive0=dealerMustPlay();
+      html+='<div class="phase-lbl">À TOI DE JOUER, CROUPIER</div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">'
+        +(!state.dealer.revealed?'<button class="mj-btn hint" onclick="mjReveal()">🂠 RETOURNER MA CARTE CACHÉE</button>'
+          :'<button class="mj-btn'+(alive0&&dv0<17?' hint':'')+'" onclick="mjDealerHit()">➕ TIRER UNE CARTE</button><button class="mj-btn'+(!alive0||dv0>=17?' hint':'')+'" onclick="mjResolve()">✋ RESTER — TERMINER LA MANCHE</button>')
+        +'</div>';}
+    html+='<div class="phase-lbl">'+(state.phase==='dealerTurn'?'MAINS DES JOUEURS':'TOUR : '+ROLE_LABELS[state.turnOrder[state.activeIdx]])+'</div>';
     html+='<div class="table-strip">'+state.turnOrder.map(function(r){
       var p=state.players[r];
       var v=handValue(p.hand);
@@ -530,14 +586,53 @@ function renderMJ(c){
     html+='<div class="phase-lbl">MANCHE TERMINÉE</div>';
     html+='<div class="table-strip">'+state.turnOrder.map(function(r){
       var p=state.players[r];
-      return '<div class="trow"><span class="rname" style="color:'+ROLE_COLORS[r]+';">'+ROLE_LABELS[r]+'</span><span>'+p.status.toUpperCase()+' — '+p.chips+' eb</span></div>';
+      return '<div class="trow"><span class="rname" style="color:'+ROLE_COLORS[r]+';">'+ROLE_LABELS[r]+'</span><div class="mini-cards">'+p.hand.map(miniCardHTML).join('')+'</div><span>'+({win:'✅ GAGNÉ',lose:'❌ PERDU',push:'➖ ÉGALITÉ'}[p.status]||p.status.toUpperCase())+' — '+p.chips+' eb</span></div>';
     }).join('')+'</div>';
-    html+='<button class="mj-btn" onclick="startBetting()">🔄 NOUVELLE MANCHE</button>';
+    html+='<button class="mj-btn hint" onclick="startBetting()">🔄 NOUVELLE MANCHE</button>';
   }
   html+='<div class="mj-row2"><button class="mj-btn alt" onclick="resetChips()">RÉINITIALISER LES JETONS</button></div>';
   html+='</div>';
   c.innerHTML=html;
 }
+/* ═══ CONSEILLER DU CROUPIER (MJ seulement) ═══ */
+function dealerMustPlay(){return state.turnOrder.some(function(r){var st=state.players[r].status;return st==='stand'||st==='double'||st==='blackjack';});}
+function pv(r){return handValue(state.players[r].hand);}
+function coach(){
+  var P=state.players,L=ROLE_LABELS,ph=state.phase,act=ROLES.filter(function(r){return !state.absent[r];}),h,k=ph;
+  if(ph==='lobby'){h='La table est fermée. Clique <b class="y">▶ OUVRIR LA TABLE</b> : les joueurs pourront alors miser leurs jetons.<br><span style="opacity:.7">Le but du blackjack : s\'approcher de 21 sans dépasser, et faire mieux que toi, le croupier. Les figures valent 10, l\'As vaut 1 ou 11.</span>';}
+  else if(ph==='betting'){var ready=act.filter(function(r){return P[r].status==='ready';}),bet=act.filter(function(r){return P[r].bet>0;});
+    k+=':'+ready.length;
+    h='Les joueurs choisissent leur mise. <b>'+ready.length+' / '+act.length+'</b> ont validé ('+(ready.map(function(r){return L[r];}).join(', ')||'personne')+').<br>'
+     +(ready.length>=act.length&&act.length?'<span class="g">Tout le monde a misé : clique <b>🂠 DISTRIBUER LES CARTES</b>.</span>':bet.length?'Attends que tout le monde valide, puis clique <b class="y">🂠 DISTRIBUER LES CARTES</b> (ceux qui n\'ont pas misé ne jouent pas cette manche).':'Personne n\'a encore misé : attends.');}
+  else if(ph==='playing'){var cur=state.turnOrder[state.activeIdx],cv=pv(cur);k+=':'+cur+':'+P[cur].hand.length;
+    var bjs=state.turnOrder.filter(function(r){return P[r].status==='blackjack';});
+    h='C\'est au tour de <b style="color:'+ROLE_COLORS[cur]+'">'+L[cur]+'</b> (total <b>'+cv+'</b>). Il choisit <b>Tirer</b> (une carte de plus) ou <b>Rester</b>.<br><b>Toi, tu n\'as rien à faire</b> : attends. S\'il traîne, tu peux cliquer <b>FORCER STOP</b>.'
+     +(bjs.length?'<br><span class="y">★ '+bjs.map(function(r){return L[r];}).join(', ')+' a un BLACKJACK (As + figure ou 10) : il gagne 1,5× sa mise, sauf si tu as aussi un blackjack.</span>':'')
+     +'<br><span style="opacity:.7">Si un joueur dépasse 21, il « saute » et perd sa mise.</span>';}
+  else if(ph==='dealerTurn'){var dv=handValue(state.dealer.hand),alive=dealerMustPlay();k+=':'+state.dealer.revealed+':'+state.dealer.hand.length;
+    if(!state.dealer.revealed)h='Tous les joueurs ont fini. <b class="y">Retourne ta carte cachée</b> (bouton 🂠).';
+    else if(!alive)h='Tous les joueurs ont sauté : <span class="g">tu gagnes d\'office</span>, pas besoin de tirer. Clique <b class="y">✋ TERMINER LA MANCHE</b>.';
+    else if(dv<17)h='Ton total est <b>'+dv+'</b>. <b class="y">Règle du croupier : tu dois TIRER tant que tu as moins de 17.</b> Clique <b>➕ TIRER UNE CARTE</b>.';
+    else if(dv<=21)h='Ton total est <b>'+dv+'</b>. <b class="y">À partir de 17, le croupier doit RESTER.</b> Clique <b>✋ RESTER — TERMINER LA MANCHE</b>.';
+    else h='Tu as <b class="r">'+dv+' : tu as sauté</b> ! Tous les joueurs encore en jeu gagnent. Clique <b class="y">✋ TERMINER LA MANCHE</b>.';
+    if(state.dealer.revealed&&alive&&dv<=21){h+='<ul>'+state.turnOrder.map(function(r){var st=P[r].status,v=pv(r);
+      if(st==='bust')return '<li>'+L[r]+' : a sauté ('+v+') → <span class="r">perdu</span></li>';
+      if(st==='blackjack')return '<li>'+L[r]+' : blackjack → '+(isBlackjack(state.dealer.hand)?'égalité':'<span class="g">gagne</span>')+'</li>';
+      return '<li>'+L[r]+' : '+v+' → pour l\'instant '+(v>dv?'<span class="g">il te bat</span>':v<dv?'<span class="r">tu le bats</span>':'égalité')+'</li>';}).join('')+'</ul>';}}
+  else if(ph==='results'){var dv2=handValue(state.dealer.hand);k+=':'+state.log.length;
+    h='Manche terminée. Ton total : <b>'+dv2+'</b>'+(dv2>21?' (sauté)':'')+'.<ul>'+state.turnOrder.map(function(r){var p=P[r],v=pv(r),why=v>21?'il a sauté':isBlackjack(p.hand)?'blackjack':v+' contre '+dv2;
+      return '<li><b style="color:'+ROLE_COLORS[r]+'">'+L[r]+'</b> : '+(p.status==='win'?'<span class="g">GAGNÉ</span> (+'+(isBlackjack(p.hand)&&!isBlackjack(state.dealer.hand)?Math.floor(p.bet*1.5):p.bet)+' eb)':p.status==='lose'?'<span class="r">PERDU</span> (−'+p.bet+' eb)':'ÉGALITÉ (mise rendue)')+' — '+why+'</li>';}).join('')+'</ul>Clique <b class="y">🔄 NOUVELLE MANCHE</b> pour rejouer.';}
+  else h='';
+  return {k:k,html:h};
+}
+var lastCoach='';
+function coachToast(co){
+  if(!co.html||co.k===lastCoach)return;lastCoach=co.k;
+  var t=document.getElementById('coach-toast');if(!t){t=document.createElement('div');t.id='coach-toast';document.body.appendChild(t);}
+  t.innerHTML='<div class="ct">🎩 CONSEIL DU CROUPIER</div>'+(state.phase==='results'?co.html:co.html.split('<ul>')[0]);t.classList.add('on');
+  clearTimeout(t._t);t._t=setTimeout(function(){t.classList.remove('on');},6500);
+}
+
 function resetChips(){
   if(!confirm('Remettre tous les joueurs à 1000 eb ?'))return;
   state.players=freshPlayers();
