@@ -148,7 +148,8 @@ function winJingle(){[523,659,784,1046].forEach(function(f,i){setTimeout(functio
 /* ═════════════ SCÈNE 3D ═════════════ */
 var nearWatch=null,R,S,CAM,clock,yaw=0,pitch=0,pos,KEYS={},solids=[],stations=[],anim=[],near=null,lastPub=0,lastSent='';
 function tex(w,h,draw){var c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);var t=new THREE.CanvasTexture(c);t.anisotropy=4;return t;}
-function neonText(txt,col,w,h,size){return tex(w||512,h||128,function(g,W,H){g.clearRect(0,0,W,H);g.font='900 '+(size||64)+'px Orbitron, Arial Black, sans-serif';g.textAlign='center';g.textBaseline='middle';g.shadowColor=col;g.shadowBlur=24;g.fillStyle=col;g.fillText(txt,W/2,H/2);g.shadowBlur=6;g.fillStyle='#fff';g.globalAlpha=.55;g.fillText(txt,W/2,H/2);});}
+function neonText(txt,col,w,h,size){return tex(w||512,h||128,function(g,W,H){g.clearRect(0,0,W,H);var fs=Math.min(size||H*.6,H*.62),fam=' Orbitron, Arial Black, Arial, sans-serif';g.font='900 '+fs+'px'+fam;var tw=g.measureText(txt).width,max=W*.88;if(tw>max){fs*=max/tw;g.font='900 '+fs+'px'+fam;}
+  g.textAlign='center';g.textBaseline='middle';g.shadowColor=col;g.shadowBlur=fs*.35;g.fillStyle=col;g.fillText(txt,W/2,H/2);g.shadowBlur=fs*.1;g.fillStyle='#fff';g.globalAlpha=.55;g.fillText(txt,W/2,H/2);});}
 function box(w,h,d,mat,x,y,z,solid){var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);S.add(m);if(solid)solids.push({x1:x-w/2,x2:x+w/2,z1:z-d/2,z2:z+d/2});return m;}
 function mat(c,o){o=o||{};var m=new THREE.MeshStandardMaterial({color:c,roughness:o.r!=null?o.r:.6,metalness:o.m||0,emissive:o.e||0x000000,emissiveIntensity:o.ei||1,map:o.map||null,transparent:!!o.tr,opacity:o.op==null?1:o.op,side:o.side||THREE.FrontSide});if(o.nm){m.normalMap=o.nm;m.normalScale=new THREE.Vector2(o.ns||1,o.ns||1);}return m;}
 /* textures « Blender » (cuites à partir de matériaux procéduraux, voir assets/casino/) */
@@ -158,7 +159,7 @@ function WOOD(rx,ry){return mat(0xffffff,{map:T('wood',rx,ry,1),nm:T('wood_n',rx
 function GOLD(rx,ry){return mat(0xffffff,{map:T('gold',rx,ry,1),r:.3,m:.95});}
 function METAL(rx,ry){return mat(0xffffff,{map:T('metal',rx,ry,1),nm:T('metal_n',rx,ry),ns:.6,r:.35,m:.75});}
 function FELT(rx,ry,red){return mat(0xffffff,{map:T(red?'felt_red':'felt',rx,ry,1),nm:T('felt_n',rx,ry),ns:.8,r:.95});}
-function sign(txt,col,x,y,z,ry,w,h,size){var hg=new THREE.Mesh(new THREE.PlaneGeometry((w||4)*1.25,(h||1)*1.9),addMat(col,.28,glowTex()));hg.position.set(x,y,z);hg.rotation.y=ry||0;hg.translateZ(.01);hg.userData.fx=1;S.add(hg);var p=new THREE.Mesh(new THREE.PlaneGeometry(w||4,h||1),new THREE.MeshBasicMaterial({map:neonText(txt,col,512,128,size),transparent:true,depthWrite:false}));p.position.set(x,y,z);p.rotation.y=ry||0;S.add(p);return p;}
+function sign(txt,col,x,y,z,ry,w,h,size){var hg=new THREE.Mesh(new THREE.PlaneGeometry((w||4)*1.25,(h||1)*1.9),addMat(col,.28,glowTex()));hg.position.set(x,y,z);hg.rotation.y=ry||0;hg.translateZ(.01);hg.userData.fx=1;S.add(hg);var p=new THREE.Mesh(new THREE.PlaneGeometry(w||4,h||1),new THREE.MeshBasicMaterial({map:neonText(txt,col,1024,Math.max(64,Math.round(1024*(h||1)/(w||4))),0),transparent:true,depthWrite:false}));p.position.set(x,y,z);p.rotation.y=ry||0;S.add(p);return p;}
 function station(id,name,x,z,r){stations.push({id:id,name:name,x:x,z:z,r:r||2});}
 var HQ=(function(){try{var v=localStorage.getItem('casino_hq');if(v!==null)return v==='1';}catch(e){}return !matchMedia('(hover:none)').matches;})();
 var GLOW=null;function glowTex(){if(GLOW)return GLOW;GLOW=tex(128,128,function(g,W,H){var gr=g.createRadialGradient(W/2,H/2,0,W/2,H/2,W/2);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.25,'rgba(255,255,255,.45)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,W,H);});return GLOW;}
@@ -202,7 +203,7 @@ function build(){
   /* lustres / spots au plafond */
   for(var i=-2;i<=2;i++)for(var j=-1;j<=1;j++){var fx=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.1,24),GOLD(2,.2));fx.position.set(i*5.5,5.94,j*7);S.add(fx);var sp=new THREE.Mesh(new THREE.CircleGeometry(.32,24),new THREE.MeshBasicMaterial({color:0xfff2d0}));sp.rotation.x=Math.PI/2;sp.position.set(i*5.5,5.885,j*7);S.add(sp);halo(i*5.5,5.86,j*7,1.4,0xfff0d0,.35);}
   /* projecteurs au-dessus des jeux : vraies ombres + cônes de lumière */
-  [[-5,-4,1],[5,-4,1],[6,5,1],[-12,-1,1],[0,-10.2,0],[12.5,0,0],[-6,8.5,0]].forEach(function(q){spot(q[0],q[1],q[2]);});
+  [[-5,-4,1],[5,-4,1],[6,5,1],[-12,-1,1],[0,-10.2,0],[12.5,0,0],[-6,7.6,0]].forEach(function(q){spot(q[0],q[1],q[2]);});
   sign('CASINO LE FANTÔME','#ff33cc',0,4.6,12.75,Math.PI,9,2.2,70);
   sign('LE FANTÔME','#ff33cc',0,5,-12.75,0,7,1.6,80);
   /* ── machines à sous (mur gauche) ── */
@@ -269,10 +270,82 @@ function build(){
   box(.1,1.6,4,mat(0x88ccff,{tr:true,op:.18,r:.1}),13.4,2,0);
   sign('CAISSE — JETONS','#ffd400',14.7,3.4,0,-Math.PI/2,5,1.1,56);
   station('caisse','Caisse — acheter / encaisser des jetons',12.4,0,1.6);
-  /* ── bar (déco) ── */
-  box(5,1.1,.9,mat(0xffffff,{map:T('leather',4,1,1),nm:T('leather_n',4,1),r:.5}),-6,.55,8.5,true);box(5.1,.08,1,GOLD(5,1),-6,1.14,8.5);
-  for(var k2=0;k2<6;k2++){var bt=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.32,8),mat([0x00ff88,0xff33cc,0xffd400,0x00ccff][k2%4],{e:[0x003311,0x330022,0x332200,0x002233][k2%4],tr:true,op:.85}));bt.position.set(-8+k2*.8,1.34,8.5);S.add(bt);}
-  sign('BAR','#00ccff',-6,3,12.75,Math.PI,2.5,1,80);
+  /* ── BAR « L'Ectoplasme » : comptoir, arrière-bar rétroéclairé, miroir, bouteilles, tireuses, tabourets, barman androïde ── */
+  (function(){
+    var X1=-9.8,X2=-2.2,CX=(X1+X2)/2,LEN=X2-X1,CZ=9.1;
+    var marble=mat(0xffffff,{map:T('marble',3,.4,1),r:.1,m:.1});
+    var leatherF=mat(0xb0a8b0,{map:T('leather',6,.8,1),nm:T('leather_n',6,.8),ns:1.3,r:.5});
+    /* comptoir : socle bois, façade capitonnée, plateau marbre, repose-pieds doré, bandeau lumineux au pied */
+    box(LEN,1.0,.75,WOOD(4,.6),CX,.5,CZ);
+    box(LEN-.1,.62,.04,leatherF,CX,.62,CZ-.4);
+    box(LEN+.25,.07,1.0,marble,CX,1.07,CZ+.05);
+    box(LEN+.27,.05,1.02,GOLD(8,.2),CX,1.025,CZ+.05);
+    var rail=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,LEN,12),GOLD(8,.2));rail.rotation.z=Math.PI/2;rail.position.set(CX,.22,CZ-.62);S.add(rail);
+    for(var i=0;i<6;i++){var br=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,.24,8),GOLD(1,1));br.rotation.x=Math.PI/2;br.position.set(X1+.4+i*(LEN-.8)/5,.22,CZ-.5);S.add(br);}
+    var kick=box(LEN-.1,.04,.04,mat(0xffa040,{e:0xffa040,ei:2.5}),CX,.06,CZ-.4);stripGlow([CX,.08,CZ-.44,LEN-.1,0,0xffa040]);
+    /* retours du comptoir et zone du barman (inaccessible) */
+    box(.75,1.0,3.3,WOOD(.6,2.5),X1+.38,.5,CZ+1.95);box(.8,.07,3.4,marble,X1+.38,1.07,CZ+1.95);
+    box(.75,1.0,3.3,WOOD(.6,2.5),X2-.38,.5,CZ+1.95);box(.8,.07,3.4,marble,X2-.38,1.07,CZ+1.95);
+    solids.push({x1:X1,x2:X2,z1:CZ-.45,z2:12.8});
+    /* arrière-bar : meuble bas, miroir, étagères en verre rétroéclairées */
+    box(LEN,.95,.55,WOOD(4,.5),CX,.475,12.45);box(LEN+.05,.05,.6,marble,CX,.97,12.45);
+    var mir=new THREE.Mesh(new THREE.PlaneGeometry(LEN-.3,1.9),mat(0x8890a0,{m:1,r:.04}));mir.position.set(CX,2.05,12.74);mir.rotation.y=Math.PI;S.add(mir);
+    box(LEN-.2,.06,.06,GOLD(6,.2),CX,3.02,12.7);box(.06,2.1,.06,GOLD(.2,2),X1+.2,2.0,12.7);box(.06,2.1,.06,GOLD(.2,2),X2-.2,2.0,12.7);
+    var glassM=mat(0xbfe8ff,{tr:true,op:.25,r:.05,m:.2});
+    var colsB=[[0xc9781a,.75],[0x2f7a2a,.7],[0xe8e8e8,.35],[0x2050c0,.6],[0xa01830,.7],[0xd4a020,.65],[0x6a2a90,.7],[0x18a0a0,.6]];
+    function bottle(x,y,z,k){
+      var c=colsB[k%colsB.length],h=.28+((k*37)%10)/100,shape=k%3,g=new THREE.Group();
+      var bm=mat(c[0],{tr:true,op:c[1],r:.08,m:.1});
+      if(shape===1){var b=new THREE.Mesh(new THREE.BoxGeometry(.09,h*.7,.09),bm);b.position.y=h*.35;g.add(b);}
+      else{var pts=[];var r=shape===0?.045:.055;[[0,0],[r,0],[r,h*.62],[r*.95,h*.68],[.016,h*.82],[.016,h],[0,h]].forEach(function(q){pts.push(new THREE.Vector2(q[0],q[1]));});var b2=new THREE.Mesh(new THREE.LatheGeometry(pts,16),bm);g.add(b2);}
+      var lab=new THREE.Mesh(new THREE.PlaneGeometry(.075,.07),mat([0xf2ead0,0x1a1a1a,0xc9a24a,0xffffff][k%4],{r:.6}));lab.position.set(0,h*.3,-.058);lab.rotation.y=Math.PI;g.add(lab);
+      var cap=new THREE.Mesh(new THREE.CylinderGeometry(.019,.019,.03,8),GOLD(1,1));cap.position.y=(shape===1?h*.7:h)+.012;g.add(cap);
+      g.position.set(x,y,z);g.rotation.y=Math.PI+((k*13)%7-3)*.05;S.add(g);
+    }
+    [1.25,1.75,2.25].forEach(function(y,row){
+      box(LEN-.5,.025,.32,glassM,CX,y,12.55);
+      var led=box(LEN-.5,.015,.02,mat(0xffc070,{e:0xffc070,ei:3}),CX,y-.02,12.4);
+      stripGlow([CX,y-.02,12.39,LEN-.5,0,0xffb060]);
+      for(var i=0;i<16;i++)bottle(X1+.45+i*(LEN-.9)/15+((i*7+row*3)%3-1)*.03,y+.013,12.55,i*3+row*5);
+    });
+    for(var i2=0;i2<10;i2++)bottle(X1+.6+i2*(LEN-1.2)/9,.995,12.4,i2*7+2);
+    var bl=new THREE.PointLight(0xffb060,.9,6,2);bl.position.set(CX,2,12);S.add(bl);
+    /* tireuses à bière, verres, shaker, seau à glace sur le comptoir */
+    for(var t=0;t<3;t++){var tx=CX-1.2+t*.35;var tower=new THREE.Mesh(new THREE.CylinderGeometry(.05,.06,.45,12),METAL(1,1));tower.material=GOLD(1,1);tower.position.set(tx,1.33,CZ+.25);S.add(tower);
+      var hd=new THREE.Mesh(new THREE.BoxGeometry(.05,.16,.05),mat([0xff33cc,0x00ccff,0xffd400][t],{e:[0x660044,0x003355,0x554400][t]}));hd.position.set(tx,1.62,CZ+.22);S.add(hd);
+      var sp=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.12,8),GOLD(1,1));sp.rotation.x=Math.PI/2;sp.position.set(tx,1.45,CZ+.17);S.add(sp);}
+    var glassC=mat(0xd8f2ff,{tr:true,op:.3,r:.03,m:.1});
+    [[-8.6,0],[-7.9,1],[-5.2,0],[-4.4,2],[-3.3,1]].forEach(function(q){var x=q[0],z=CZ-.05;
+      if(q[1]===0){var gl=new THREE.Mesh(new THREE.CylinderGeometry(.04,.035,.13,14,1,true),glassC);gl.position.set(x,1.17,z);S.add(gl);var liq=new THREE.Mesh(new THREE.CylinderGeometry(.036,.032,.08,14),mat(0xd08a20,{tr:true,op:.8,r:.1}));liq.position.set(x,1.15,z);S.add(liq);}
+      else if(q[1]===1){var cone=new THREE.Mesh(new THREE.ConeGeometry(.07,.08,16,1,true),glassC);cone.rotation.x=Math.PI;cone.position.set(x,1.29,z);S.add(cone);var stem=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.12,6),glassC);stem.position.set(x,1.17,z);S.add(stem);var lq=new THREE.Mesh(new THREE.ConeGeometry(.055,.06,16),mat(0x40ffb0,{e:0x0a5530,tr:true,op:.85}));lq.rotation.x=Math.PI;lq.position.set(x,1.29,z);S.add(lq);}
+      else{var bk=new THREE.Mesh(new THREE.CylinderGeometry(.11,.09,.2,16),METAL(1,1));bk.position.set(x,1.2,z+.1);S.add(bk);for(var b=0;b<3;b++){var neck=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,.2,8),mat(0x2f7a2a,{tr:true,op:.75}));neck.position.set(x-.03+b*.03,1.33,z+.1);neck.rotation.z=(b-1)*.25;S.add(neck);}}});
+    /* tabourets : pied chromé, assise cuir, repose-pieds */
+    for(var s2=0;s2<6;s2++){var sx=X1+.7+s2*(LEN-1.4)/5,sz=CZ-.95,g=new THREE.Group();g.position.set(sx,0,sz);S.add(g);
+      var base=new THREE.Mesh(new THREE.CylinderGeometry(.22,.24,.04,20),METAL(1,1));base.position.y=.02;g.add(base);
+      var pole=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.72,10),GOLD(1,1));pole.position.y=.38;g.add(pole);
+      var ring=new THREE.Mesh(new THREE.TorusGeometry(.17,.012,6,20),GOLD(1,1));ring.rotation.x=Math.PI/2;ring.position.y=.3;g.add(ring);
+      var seat=new THREE.Mesh(new THREE.CylinderGeometry(.21,.19,.09,22),mat(0x9a3a6a,{map:T('leather',.5,.5,1),nm:T('leather_n',.5,.5),r:.45}));seat.position.y=.78;g.add(seat);
+      solids.push({x1:sx-.2,x2:sx+.2,z1:sz-.2,z2:sz+.2});}
+    /* suspensions au-dessus du comptoir */
+    for(var l=0;l<3;l++){var lx=CX-2.4+l*2.4;var cord=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,2.2,6),mat(0x111111));cord.position.set(lx,4.9,CZ+.1);S.add(cord);
+      var shade=new THREE.Mesh(new THREE.ConeGeometry(.22,.26,20,1,true),mat(0x1a1a1a,{m:.8,r:.3,side:THREE.DoubleSide}));shade.position.set(lx,3.7,CZ+.1);S.add(shade);
+      var bulb=new THREE.Mesh(new THREE.SphereGeometry(.06,12,10),new THREE.MeshBasicMaterial({color:0xffe0b0}));bulb.position.set(lx,3.6,CZ+.1);S.add(bulb);halo(lx,3.58,CZ+.1,.9,0xffd090,.6);
+      var pl=new THREE.PointLight(0xffc888,.9,5,2);pl.position.set(lx,3.5,CZ+.1);S.add(pl);}
+    /* barman androïde */
+    var bt=new THREE.Group();bt.position.set(CX+.6,0,CZ+1.4);S.add(bt);
+    var torso=new THREE.Mesh(new THREE.CylinderGeometry(.24,.2,.7,16),mat(0x111111,{r:.4}));torso.position.y=1.25;bt.add(torso);
+    var vest=new THREE.Mesh(new THREE.CylinderGeometry(.245,.205,.45,16,1,true,-.9,1.8),mat(0x5a0b2a,{r:.5}));vest.position.y=1.3;vest.rotation.y=Math.PI;bt.add(vest);
+    var bow=new THREE.Mesh(new THREE.BoxGeometry(.12,.04,.03),mat(0xff33cc,{e:0x550022}));bow.position.set(0,1.56,-.22);bt.add(bow);
+    var legs=new THREE.Mesh(new THREE.CylinderGeometry(.17,.15,.9,12),mat(0x15151a));legs.position.y=.45;bt.add(legs);
+    var head=new THREE.Mesh(new THREE.SphereGeometry(.17,20,16),METAL(1,1));head.position.y=1.8;bt.add(head);
+    var visor=new THREE.Mesh(new THREE.BoxGeometry(.24,.05,.05),mat(0x00ccff,{e:0x00ccff,ei:3}));visor.position.set(0,1.82,-.15);bt.add(visor);
+    var tag=nameTag('BARMAN','#00ccff');tag.position.y=2.25;bt.add(tag);
+    anim.push(function(dt){bt.userData.t=(bt.userData.t||0)+dt;var t=bt.userData.t;bt.position.x=CX+Math.sin(t*.35)*2.6;bt.rotation.y=Math.PI+Math.sin(t*.35+1.57)*.6;visor.material.emissiveIntensity=2.5+Math.sin(t*3)*.6;});
+    /* enseignes */
+    sign('BAR','#00ccff',CX,4.35,12.73,Math.PI,2.6,.9);
+    sign("L'ECTOPLASME",'#ff33cc',CX,3.6,12.73,Math.PI,3.6,.5);
+    station('bar','Bar — commander un verre (10 jetons)',CX,CZ-1.6,1.9);
+  })();
   if(role==='mj')station('mj','Panneau du MJ (jetons des joueurs)',0,10.5,1.4);
   /* contrôles */
   addEventListener('resize',function(){CAM.aspect=innerWidth/innerHeight;CAM.updateProjectionMatrix();R.setSize(innerWidth,innerHeight);});
@@ -344,13 +417,13 @@ function updOther(r,d){
     g.traverse(function(m){if(m.isMesh){m.castShadow=true;}});g.position.set(d.x,0,d.z);S.add(g);o=others[r]={g:g};}
   o.x=d.x;o.z=d.z;o.yaw=d.yaw;o.act=d.act||'';o.t=Date.now();paintWho();
 }
-var GN={slot:'NEON 777',roulette:'Roulette',dice:'Chō-han',wheel:'Roue de la Fortune',blackjack:'Blackjack',caisse:'la caisse',mj:'panneau MJ'};
+var GN={bar:'au bar',slot:'NEON 777',roulette:'Roulette',dice:'Chō-han',wheel:'Roue de la Fortune',blackjack:'Blackjack',caisse:'la caisse',mj:'panneau MJ'};
 function paintWho(){var h='<div style="color:rgba(255,255,255,.5);letter-spacing:2px;font-size:10px">AU CASINO</div><div style="color:'+COL[role]+'">● '+LBL[role]+' (toi)</div>';Object.keys(others).forEach(function(k){var a=others[k].act||'',w=/^watch:/.test(a);h+='<div style="color:'+COL[k]+'">● '+LBL[k]+(a?' <span style="color:rgba(255,255,255,.45)">· '+(w?'👁 regarde '+(LBL[a.slice(6)]||''):(GN[a]||''))+'</span>':'')+(GAMES[a]?' <a data-w="'+k+'" style="pointer-events:auto;cursor:pointer;color:#ffd400;text-decoration:underline">👁 regarder</a>':'')+'</div>';});var el=document.getElementById('hud-who');el.innerHTML=h;el.querySelectorAll('[data-w]').forEach(function(a){a.onclick=function(){watch(a.dataset.w);};});paintWatch();}
 
 /* ═════════════ FENÊTRES DE JEU ═════════════ */
 var SPEC=null,LIVEH=null; /* SPEC = joueur regardé en spectateur */
 function live(ev){if(mc&&mc.connected){mc.publish(base+'/live/'+role,JSON.stringify(ev));}}
-function openGame(id){SPEC=null;LIVEH=null;inGame=id;KEYS={};JOY.x=JOY.y=0;document.getElementById('modal').classList.add('on');({slot:gSlot,roulette:gRoulette,dice:gDice,wheel:gWheel,blackjack:gBJ,caisse:renderCaisse,mj:renderMJ})[id]();if(GAMES[id])live({t:'open',g:id});}
+function openGame(id){SPEC=null;LIVEH=null;inGame=id;KEYS={};JOY.x=JOY.y=0;document.getElementById('modal').classList.add('on');({slot:gSlot,roulette:gRoulette,dice:gDice,wheel:gWheel,blackjack:gBJ,caisse:renderCaisse,mj:renderMJ,bar:gBar})[id]();if(GAMES[id])live({t:'open',g:id});}
 window.closeGame=function(){if(busy&&!SPEC)return;if(SPEC&&mc)mc.unsubscribe(base+'/live/'+SPEC);if(!SPEC&&GAMES[inGame])live({t:'close'});SPEC=null;LIVEH=null;inGame='';document.getElementById('modal').classList.remove('on');document.getElementById('gbody').innerHTML='';};
 var GAMES={slot:1,roulette:1,dice:1,wheel:1};
 var busy=false;
@@ -484,6 +557,11 @@ function gWheel(){
     fSpinAnim(i,function(){busy=false;if(win){setChips(chips+win);res('La roue tombe sur '+v+' — GAGNÉ : +'+fmt(win)+' jetons !','w');winJingle();bigWin('la Roue de la Fortune',fBet,win);}else res('La roue tombe sur '+v+'. Perdu.','l');});
   };
 }
+/* ── BAR : le barman androïde sert des cocktails ── */
+var DRINKS=[['🍸','Neon Mule','vodka, gingembre, citron vert… et une lueur verte inquiétante'],['🥃','Whisky de synthèse','tourbé, 12 ans d\'âge… selon l\'étiquette'],['🍹','Ghost Spritz','la spécialité de L\'Ectoplasme, servi fumant'],['🍺','Bière de Neo-Paris','pression maison, mousse parfaite'],['🧃','Jus d\'algues','pour ceux qui gardent les idées claires']];
+function gBar(){G('<h2>BAR — L\'ECTOPLASME</h2><div class="gsub">Le barman androïde te salue d\'un mouvement de visière. Chaque verre coûte 10 jetons.</div>'+chipBar()
+  +'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px">'+DRINKS.map(function(d,i){return '<button class="b y" data-d="'+i+'" style="text-align:left;line-height:1.5"><span style="font-size:20px">'+d[0]+'</span> '+d[1]+'<br><span style="font:11px Share Tech Mono,monospace;opacity:.7;letter-spacing:0">'+d[2]+'</span></button>';}).join('')+'</div><div class="res" id="g-res"></div>');
+  document.querySelectorAll('[data-d]').forEach(function(b){b.onclick=function(){if(!needChips(10))return;setChips(chips-10);var d=DRINKS[+b.dataset.d];res(d[0]+' Le barman te sert un <b>'+d[1]+'</b>. Santé !','w');beep(1400,.05,'triangle');setTimeout(function(){beep(1900,.08,'triangle');},90);announce('🍸 <b style="color:'+COL[role]+'">'+LBL[role]+'</b> commande un '+d[1]+' au bar.');};});}
 /* ── BLACKJACK : table multijoueur avec le MJ ── */
 function gBJ(){G('<h2>BLACKJACK</h2><div class="gsub">Cette table se joue avec le croupier en chair et en os : le MJ. Tes jetons de blackjack sont gérés à la table.</div><div class="row" style="margin:18px 0"><a class="b g" style="text-decoration:none" href="table-blackjack.html?code='+encodeURIComponent(code)+'&role='+encodeURIComponent(role)+'">🃏 S\'ASSEOIR À LA TABLE</a></div>');}
 /* ── CAISSE : jetons ↔ compte CRED//NOIR ── */
