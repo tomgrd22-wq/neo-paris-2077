@@ -1,0 +1,7 @@
+{
+  "name": "neo-paris-outils-dev",
+  "private": true,
+  "description": "Outils de test locaux (ne sont pas utilisés par le site)",
+  "scripts": { "broker": "node broker.js" },
+  "dependencies": { "aedes": "^0.51.3", "mqtt": "^5.17.0", "websocket-stream": "^5.5.2", "ws": "^8.23.1" }
+}
