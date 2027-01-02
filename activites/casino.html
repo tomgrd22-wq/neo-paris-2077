@@ -39,6 +39,10 @@ canvas{display:block}
 @media(min-width:1000px){#modal{top:0;justify-content:flex-end;align-items:center;padding:14px}#modal .gwin{width:430px;max-height:92vh}}
 body.gm #cross,body.gm #prompt,body.gm #help,body.gm #joy{display:none!important}
 #modal.on{display:flex}
+.toast.mj{border-color:#ff33cc;color:#fff;font-size:17px;padding:14px 24px;box-shadow:0 0 30px rgba(255,51,204,.5)}
+.mji{background:#0d0a14;border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:9px;color:#fff;font:14px 'Share Tech Mono',monospace;min-width:0}
+.mjh{font:700 11px 'Orbitron',monospace;letter-spacing:2px;color:#00ccff;margin:14px 0 6px}
+.b.off{border-color:#ff2040;color:#ff2040;background:rgba(255,32,64,.12)}
 .gwin{width:min(760px,100%);max-height:100%;overflow:auto;background:linear-gradient(160deg,#120a20,#0a0612);border:1px solid rgba(255,51,204,.45);border-radius:14px;padding:18px;box-shadow:0 0 60px rgba(255,51,204,.2);position:relative}
 .gwin h2{font:900 16px 'Orbitron',monospace;letter-spacing:3px;color:#ff33cc;text-shadow:0 0 14px rgba(255,51,204,.5);margin-bottom:4px}
 .gsub{font-size:11px;color:rgba(255,255,255,.55);letter-spacing:1px;margin-bottom:12px;line-height:1.6}
@@ -113,7 +117,7 @@ var role=null,code=null,mc=null,base='',BANK=null,chips=0,chipsAll={},others={},
 function norm(c){return String(c||'').trim().toLowerCase().replace(/\s+/g,'_');}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function fmt(n){return Math.round(n).toLocaleString('fr-FR');}
-function toast(t){var d=document.createElement('div');d.className='toast';d.innerHTML=t;document.getElementById('toasts').appendChild(d);setTimeout(function(){d.remove();},4200);}
+function toast(t,mj){var d=document.createElement('div');d.className='toast'+(mj?' mj':'');d.innerHTML=t;document.getElementById('toasts').appendChild(d);setTimeout(function(){d.remove();},mj?9000:4200);}
 function start(){
   base='spectre_casino_v1_'+code;window.role=role;window.sCode=code;
   document.getElementById('login').style.display='none';
@@ -132,16 +136,29 @@ function start(){
 function connect(){
   if(typeof mqtt==='undefined'){toast('⚠ Réseau indisponible');return;}
   mc=mqtt.connect(BROKER,{clientId:'cas'+Date.now()+Math.random().toString(36).slice(2,6),clean:true,reconnectPeriod:4000});
-  mc.on('connect',function(){mc.subscribe([base+'/chips/+',base+'/pos/+',base+'/ev','spectre_finances_v1_'+code]);});
+  mc.on('connect',function(){mc.subscribe([base+'/chips/+',base+'/pos/+',base+'/ev',base+'/net/+',base+'/mj','spectre_finances_v1_'+code]);});
   mc.on('message',function(t,p){
     if(!p||!p.length)return;var s=p.toString(),d;try{d=JSON.parse(s);}catch(e){return;}
     if(t==='spectre_finances_v1_'+code){if(d.type==='state'&&d.state){BANK=d.state;paintCaisse();}return;}
-    var m=t.match(/\/chips\/(\w+)$/);if(m){chipsAll[m[1]]=+d.v||0;if(m[1]===role){chips=chipsAll[role];}paintChips();if(inGame==='mj')renderMJ();return;}
+    var m=t.match(/\/chips\/(\w+)$/);if(m){chipsAll[m[1]]=+d.v||0;if(m[1]===role){chips=chipsAll[role];restorePlay();}paintChips();paintMJ();return;}
+    m=t.match(/\/net\/(\w+)$/);if(m){NET[m[1]]={bet:+d.bet||0,win:+d.win||0,n:+d.n||0};paintMJ();return;}
+    if(t===base+'/mj'){CLOSED=(d&&d.closed)||{};applyClosed();return;}
     m=t.match(/\/pos\/(\w+)$/);if(m){if(m[1]!==role)updOther(m[1],d);return;}
     m=t.match(/\/live\/(\w+)$/);if(m){onLive(m[1],d);return;}
-    if(t===base+'/ev'&&d.txt){toast(d.txt);}
+    if(t===base+'/ev'&&d.txt){toast(d.txt,d.mj);}
   });
 }
+/* ── bilan des joueurs, jeux fermés par le MJ, partie en cours ── */
+var NET={},CLOSED={},PLAY=null,RESTO=false;
+function isClosed(id){return !!CLOSED[id]&&role!=='mj';}
+function playKey(){return 'casino_play_'+code+'_'+role;}
+/* le résultat est connu dès le lancer : on le garde dans l'onglet pour payer même si la page est rechargée */
+function beginPlay(bet,win){PLAY={bet:bet,win:win};try{sessionStorage.setItem(playKey(),JSON.stringify(PLAY));}catch(e){}}
+function countPlay(p){if(role==='mj')return;var o=NET[role]||{bet:0,win:0,n:0};NET[role]={bet:o.bet+p.bet,win:o.win+p.win,n:o.n+1};if(mc&&mc.connected)mc.publish(base+'/net/'+role,JSON.stringify(NET[role]),{retain:true,qos:1});}
+function endPlay(){busy=false;if(PLAY)countPlay(PLAY);PLAY=null;try{sessionStorage.removeItem(playKey());}catch(e){}setTimeout(applyClosed,2500);}
+function restorePlay(){if(RESTO)return;RESTO=true;if(PLAY)return;var p=null;try{p=JSON.parse(sessionStorage.getItem(playKey()));sessionStorage.removeItem(playKey());}catch(e){}if(!p)return;
+  setTimeout(function(){countPlay(p);if(p.win){setChips(chips+p.win);toast('↩ Partie interrompue : tu avais gagné <b>'+fmt(p.win)+'</b> jetons, ils sont crédités.');}else toast('↩ Partie interrompue : la mise de '+fmt(p.bet)+' jetons était perdue.');},800);}
+function applyClosed(){near=undefined;paintMJ();if(!busy&&inGame&&isClosed(inGame)){closeGame();toast('🔒 Le MJ a fermé ce jeu.');}}
 function setChips(n){chips=Math.max(0,Math.round(n));chipsAll[role]=chips;paintChips();if(mc&&mc.connected)mc.publish(base+'/chips/'+role,JSON.stringify({v:chips,t:Date.now()}),{retain:true,qos:1});}
 function paintChips(){paintCaisse();document.getElementById('hud-chips').textContent=fmt(chips);var e=document.getElementById('g-chips');if(e)e.textContent=fmt(SPEC?(chipsAll[SPEC]||0):chips);}
 function announce(txt){if(mc&&mc.connected)mc.publish(base+'/ev',JSON.stringify({txt:txt,t:Date.now()}));else toast(txt);}
@@ -463,7 +480,7 @@ function build(){
     sign("L'ECTOPLASME",'#ff33cc',CX,3.6,12.73,Math.PI,3.6,.5);
     station('bar','Bar — commander un verre (10 jetons)',CX,CZ-1.6,1.9);
   })();
-  if(role==='mj')station('mj','Panneau du MJ (jetons des joueurs)',0,10.5,1.4);
+  if(role==='mj')station('mj','Panneau du MJ (jetons, annonces, jeux)',0,10.5,1.4);
   /* contrôles */
   addEventListener('resize',function(){CAM.aspect=innerWidth/innerHeight;CAM.updateProjectionMatrix();R.setSize(innerWidth,innerHeight);});
   addEventListener('keydown',function(e){if(document.getElementById('modal').classList.contains('on')){if(e.key==='Escape')closeGame();return;}KEYS[e.code]=1;if(e.code==='KeyE'||e.code==='Enter'||e.code==='Space'){if(near)openGame(near.id);e.preventDefault();}if(e.code==='KeyR'&&nearWatch)watch(nearWatch);if(/Arrow/.test(e.code))e.preventDefault();});
@@ -531,7 +548,7 @@ function loop(){
   var wb=null,wd=2.6;Object.keys(others).forEach(function(k){var o=others[k];if(!GAMES[o.act])return;var d=Math.hypot(o.g.position.x-pos.x,o.g.position.z-pos.z);if(d<wd){wd=d;wb=k;}});
   if(wb!==nearWatch){nearWatch=wb;near=undefined;}
   if(best!==near){near=best;var p=document.getElementById('prompt'),tch=matchMedia('(hover:none)').matches,h='';
-    if(near)h+='<span data-a="play">'+(tch?'▶ ':'E — ')+near.name+'</span>';
+    if(near)h+='<span data-a="play">'+(isClosed(near.id)?'🔒 FERMÉ — ':tch?'▶ ':'E — ')+near.name+'</span>';
     if(nearWatch)h+=(h?'<span style="opacity:.4"> · </span>':'')+'<span data-a="watch" style="color:'+COL[nearWatch]+'">'+(tch?'👁 ':'R — 👁 ')+'Regarder '+LBL[nearWatch]+' ('+GN[others[nearWatch].act]+')</span>';
     p.innerHTML=h;p.style.display=h?'block':'none';}
   /* autres joueurs */
@@ -557,17 +574,17 @@ function paintWho(){var h='<div style="color:rgba(255,255,255,.5);letter-spacing
 
 /* ═════════════ JEUX (rendus dans la scène 3D) ═════════════ */
 var SPEC=null,LIVEH=null,CURM=0; /* SPEC = joueur regardé ; CURM = machine à sous utilisée */
-function live(ev){if(mc&&mc.connected){mc.publish(base+'/live/'+role,JSON.stringify(ev));}}
+function live(ev){if(ev.win!=null){var bt=ev.bet||0;if(ev.bets)for(var k in ev.bets)bt+=ev.bets[k];beginPlay(bt,ev.win);}if(mc&&mc.connected){mc.publish(base+'/live/'+role,JSON.stringify(ev));}}
 var GAMES={slot:1,roulette:1,dice:1,wheel:1,pachinko:1,race:1};
 var GFN=null;
 function gfn(id){return {slot:gSlot,roulette:gRoulette,dice:gDice,wheel:gWheel,pachinko:gPach,race:gRace,blackjack:gBJ,caisse:renderCaisse,mj:renderMJ,bar:gBar}[id];}
 function enterView(id,m){var c=camFor(id,m);if(c)camTo(c[0],c[1]);}
-function openGame(id){SPEC=null;LIVEH=null;inGame=id;KEYS={};JOY.x=JOY.y=0;CURM=(near&&near.m)||0;document.getElementById('modal').classList.add('on');enterView(id,CURM);gfn(id)();if(GAMES[id])live({t:'open',g:id,m:CURM});}
+function openGame(id){if(isClosed(id)){toast('🔒 Ce jeu est fermé pour le moment.');return;}SPEC=null;LIVEH=null;inGame=id;KEYS={};JOY.x=JOY.y=0;CURM=(near&&near.m)||0;document.getElementById('modal').classList.add('on');enterView(id,CURM);gfn(id)();if(GAMES[id])live({t:'open',g:id,m:CURM});}
 window.closeGame=function(){if(busy&&!SPEC)return;if(SPEC&&mc)mc.unsubscribe(base+'/live/'+SPEC);if(!SPEC&&GAMES[inGame])live({t:'close'});var was=inGame;SPEC=null;LIVEH=null;inGame='';document.getElementById('modal').classList.remove('on');document.getElementById('gbody').innerHTML='';if(camFor(was.replace(/^watch:.*/,'x'))||/^watch:/.test(was)||CV)camBack();};
 var busy=false;
 function G(h){document.getElementById('gbody').innerHTML=(SPEC?'<div style="text-align:center;margin:-4px 0 8px;font:700 12px Orbitron,monospace;letter-spacing:2px;color:'+COL[SPEC]+'">👁 TU REGARDES '+LBL[SPEC]+' JOUER</div>':'<div id="g-watch" style="text-align:center;font-size:11px;color:rgba(255,255,255,.55);min-height:14px"></div>')+h;if(SPEC)document.querySelectorAll('#gbody .ctl').forEach(function(e){e.style.display='none';});paintWatch();}
 function chipBar(){return '<div style="text-align:center;margin-bottom:8px;font-size:12px">🪙 '+(SPEC?'Jetons de '+LBL[SPEC]:'Tes jetons')+' : <b id="g-chips" style="color:#ffd400;font-family:Orbitron,monospace">'+fmt(SPEC?(chipsAll[SPEC]||0):chips)+'</b>'+(role==='mj'&&!SPEC?' <span style="opacity:.5">(MJ : jetons de démonstration)</span>':'')+'</div>';}
-function needChips(b){if(chips<b){res('Pas assez de jetons — passe à la caisse.','l');return false;}return true;}
+function needChips(b){if(isClosed(inGame)){res('🔒 Le MJ a fermé ce jeu.','l');return false;}if(chips<b){res('Pas assez de jetons — passe à la caisse.','l');return false;}return true;}
 function res(t,c){var e=document.getElementById('g-res');if(e){e.className='res'+(c?' '+c:'');e.innerHTML=t;}}
 function betRow(id,vals,cur){return '<div class="row chipsel ctl" id="'+id+'">'+vals.map(function(v){return '<button class="b y'+(v===cur?' on':'')+'" data-v="'+v+'">'+v+'</button>';}).join('')+'</div>';}
 function bindBet(id,cb){document.querySelectorAll('#'+id+' button').forEach(function(b){b.onclick=function(){document.querySelectorAll('#'+id+' button').forEach(function(x){x.classList.toggle('on',x===b);});cb(+b.dataset.v);};});}
@@ -613,7 +630,7 @@ function gSlot(){
     if(busy||!needChips(slotBet))return;busy=true;setChips(chips-slotBet);res('Les rouleaux tournent…');
     var out=[pickSym(),pickSym(),pickSym()],btn=this,win=slotWin(out,slotBet);btn.disabled=true;
     live({t:'spin',m:CURM,bet:slotBet,out:out,win:win});
-    slotAnim(CURM,out,function(){busy=false;btn.disabled=false;
+    slotAnim(CURM,out,function(){endPlay();btn.disabled=false;
       if(win){setChips(chips+win);res('GAGNÉ : +'+fmt(win)+' jetons !','w');winJingle();slotFlash(CURM);bigWin('NEON 777',slotBet,win);}else res('Perdu… retente ta chance.','l');});
   };
 }
@@ -654,7 +671,7 @@ function gRoulette(){
     if(!needChips(rTotal()))return;busy=true;setChips(chips-rTotal());paintBets();res('Rien ne va plus…');var n=WORD[Math.floor(Math.random()*37)],win=0,lines=[],tot=0;
     for(var k in rBets){tot+=rBets[k];var m=rPays(k,n);if(m){win+=rBets[k]*m;lines.push(rLabel(k));}}
     live({t:'spin',n:n,bets:rBets,win:win});
-    rSpinAnim(n,function(){busy=false;var colr=n===0?'vert':RED.indexOf(n)>=0?'rouge':'noir';
+    rSpinAnim(n,function(){endPlay();var colr=n===0?'vert':RED.indexOf(n)>=0?'rouge':'noir';
       if(win){setChips(chips+win);res('Le '+n+' '+colr+' ! GAGNÉ : +'+fmt(win)+' jetons ('+lines.join(', ')+')','w');winJingle();bigWin('la roulette',tot,win);}
       else res('Le '+n+' '+colr+'. Perdu.','l');
       rBets={};paintBets();});
@@ -682,7 +699,7 @@ function gDice(){
   function roll(even){if(busy||!needChips(dBet))return;busy=true;setChips(chips-dBet);res('Le croupier secoue le gobelet…');
     var a=1+Math.floor(Math.random()*6),b=1+Math.floor(Math.random()*6),sum=a+b,ok=(sum%2===0)===even,win=ok?Math.round(dBet*2-dBet*.05):0;
     live({t:'roll',even:even,bet:dBet,a:a,b:b,win:win});
-    diceAnim(a,b,function(){busy=false;
+    diceAnim(a,b,function(){endPlay();
       if(ok){setChips(chips+win);res(a+' + '+b+' = '+sum+' ('+(sum%2?'HAN':'CHŌ')+') — GAGNÉ : +'+fmt(win)+' jetons','w');winJingle();bigWin('Chō-han',dBet,win);}
       else res(a+' + '+b+' = '+sum+' ('+(sum%2?'HAN':'CHŌ')+') — perdu.','l');});}
   document.getElementById('cho').onclick=function(){roll(true);};document.getElementById('han').onclick=function(){roll(false);};
@@ -706,7 +723,7 @@ function gWheel(){
     if(busy||!needChips(fBet))return;busy=true;setChips(chips-fBet);res('La roue tourne…');
     var i=fDraw(),v=FW_SEG[i],win=v===fPick?fBet*(v+1):0;
     live({t:'spin',bet:fBet,pick:fPick,i:i,win:win});
-    fSpinAnim(i,function(){busy=false;if(win){setChips(chips+win);res('La roue tombe sur '+v+' — GAGNÉ : +'+fmt(win)+' jetons !','w');winJingle();bigWin('la Roue de la Fortune',fBet,win);}else res('La roue tombe sur '+v+'. Perdu.','l');});
+    fSpinAnim(i,function(){endPlay();if(win){setChips(chips+win);res('La roue tombe sur '+v+' — GAGNÉ : +'+fmt(win)+' jetons !','w');winJingle();bigWin('la Roue de la Fortune',fBet,win);}else res('La roue tombe sur '+v+'. Perdu.','l');});
   };
 }
 /* ── PACHINKO NÉON (nouveau) : la bille rebondit de clou en clou ── */
@@ -725,7 +742,7 @@ function gPach(){
     if(busy||!needChips(pBet))return;busy=true;setChips(chips-pBet);res('La bille tombe…');
     var path=[];for(var r=0;r<PACH.ROWS;r++)path.push(Math.random()<.5?1:0);var k=path.filter(function(v){return v;}).length,win=Math.round(pBet*PACH.MULT[k]);
     live({t:'drop',bet:pBet,path:path,win:win});
-    pachAnim(path,function(){busy=false;if(win)setChips(chips+win);var m=PACH.MULT[k];
+    pachAnim(path,function(){endPlay();if(win)setChips(chips+win);var m=PACH.MULT[k];
       if(m>=1){res('Case ×'+m+' — GAGNÉ : +'+fmt(win)+' jetons !','w');winJingle();bigWin('Pachinko',pBet,win);}else res('Case ×'+m+' — tu récupères '+fmt(win)+' jetons.','l');});
   };
 }
@@ -750,7 +767,7 @@ function gRace(){
     if(busy||!needChips(rcBet))return;busy=true;setChips(chips-rcBet);res('3… 2… 1… PARTEZ !');
     var seed=1+Math.floor(Math.random()*2147483000),o=raceSim(seed).order,win=o[0]===rcPick?Math.round(rcBet*4.5):0;
     live({t:'race',bet:rcBet,pick:rcPick,seed:seed,win:win});
-    raceAnim(seed,function(){busy=false;if(win){setChips(chips+win);res('Le drone '+RCN[o[0]]+' gagne — GAGNÉ : +'+fmt(win)+' jetons !','w');winJingle();bigWin('la course de drones',rcBet,win);}else res('Le drone '+RCN[o[0]]+' gagne. Perdu.','l');});
+    raceAnim(seed,function(){endPlay();if(win){setChips(chips+win);res('Le drone '+RCN[o[0]]+' gagne — GAGNÉ : +'+fmt(win)+' jetons !','w');winJingle();bigWin('la course de drones',rcBet,win);}else res('Le drone '+RCN[o[0]]+' gagne. Perdu.','l');});
   };
 }
 /* ── BAR : le barman androïde sert des cocktails ── */
@@ -796,10 +813,31 @@ function pinKey(k){
   else{PIN.fails++;PIN.v='';document.getElementById('pdots').textContent='○○○○';if(PIN.fails>=3){PIN.fails=0;PIN.until=Date.now()+60000;res('3 erreurs : carte bloquée 60 s','l');}else res('Code incorrect','l');}
 }
 /* ── PANNEAU MJ ── */
+var MJG=[['slot','Machines à sous'],['roulette','Roulette'],['dice','Chō-han'],['wheel','Grande roue'],['pachinko','Pachinko'],['race','Drones'],['blackjack','Blackjack'],['bar','Bar'],['caisse','Caisse']];
+function mjPub(t,o,keep){if(!mc||!mc.connected){toast('⚠ Réseau indisponible, réessaie.');return false;}mc.publish(base+t,JSON.stringify(o),keep?{retain:true,qos:1}:{qos:1});return true;}
+function mjGive(r,d){var v=Math.max(0,(chipsAll[r]||0)+d);if(mjPub('/chips/'+r,{v:v,t:Date.now()},true)){chipsAll[r]=v;paintMJ();}}
+function mjClose(c){if(mjPub('/mj',{closed:c,t:Date.now()},true)){CLOSED=c;paintMJ();}}
+/* met à jour les valeurs sans redessiner (ne coupe pas la saisie) */
+function paintMJ(){if(inGame!=='mj')return;
+  ROLES.forEach(function(r){var a=document.getElementById('mjc-'+r),b=document.getElementById('mjn-'+r),o=NET[r];if(a)a.textContent='🪙 '+fmt(chipsAll[r]||0);
+    if(b){var n=o?o.win-o.bet:0;b.textContent=o&&o.n?(n>0?'+':'')+fmt(n)+' en '+o.n+(o.n>1?' parties':' partie'):'pas encore joué';b.style.color=!o||!o.n?'rgba(255,255,255,.45)':n>=0?'#00ff88':'#ff4060';}});
+  document.querySelectorAll('[data-cl]').forEach(function(b){var c=!!CLOSED[b.dataset.cl];b.classList.toggle('off',c);b.classList.toggle('g',!c);b.textContent=(c?'🔒 ':'')+b.dataset.n;});}
 function renderMJ(){
-  G('<h2>PANNEAU MJ — JETONS</h2><div class="gsub">Jetons de chaque joueur au casino. Tu peux en donner ou en retirer (sans passer par la banque).</div>'
-   +ROLES.map(function(r){return '<div style="display:flex;align-items:center;gap:8px;justify-content:space-between;padding:8px;border-bottom:1px solid rgba(255,255,255,.08)"><b style="color:'+COL[r]+';font-family:Orbitron,monospace;letter-spacing:2px">'+LBL[r]+'</b><span>🪙 '+fmt(chipsAll[r]||0)+'</span><span class="row">'+[-100,100,500].map(function(d){return '<button class="b'+(d<0?'':' y')+'" style="padding:6px 10px" data-r="'+r+'" data-d="'+d+'">'+(d>0?'+':'')+d+'</button>';}).join('')+'</span></div>';}).join(''));
-  document.querySelectorAll('[data-d]').forEach(function(b){b.onclick=function(){var r=b.dataset.r,v=Math.max(0,(chipsAll[r]||0)+ +b.dataset.d);chipsAll[r]=v;mc.publish(base+'/chips/'+r,JSON.stringify({v:v,t:Date.now()}),{retain:true,qos:1});renderMJ();};});
+  G('<h2>PANNEAU MJ</h2><div class="gsub">Jetons, bilan des joueurs, annonces et ouverture des jeux. Les jetons donnés ici ne passent pas par la banque.</div>'
+   +'<div class="mjh">JETONS ET BILAN</div><div class="row" style="justify-content:flex-start;font-size:12px">Montant : <input class="mji" id="mj-amt" type="number" min="1" step="1" value="100" style="width:110px"></div>'
+   +ROLES.map(function(r){return '<div style="display:flex;align-items:center;gap:8px;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08)"><div><b style="color:'+COL[r]+';font-family:Orbitron,monospace;letter-spacing:2px">'+LBL[r]+'</b> <span id="mjc-'+r+'"></span><br><span id="mjn-'+r+'" style="font-size:11px"></span></div><span class="row" style="flex-wrap:nowrap"><button class="b" style="padding:7px 10px" data-r="'+r+'" data-d="-1">RETIRER</button><button class="b y" style="padding:7px 10px" data-r="'+r+'" data-d="1">DONNER</button></span></div>';}).join('')
+   +'<div class="row" style="margin-top:8px"><button class="b" id="mj-reset" style="padding:7px 10px">REMETTRE LES BILANS À ZÉRO</button></div>'
+   +'<div class="mjh">ANNONCE À TOUTE LA SALLE</div><div class="row" style="flex-wrap:nowrap"><input class="mji" id="mj-txt" maxlength="140" placeholder="Ex. : Descente de la NCPD !" style="flex:1"><button class="b g" id="mj-say">ENVOYER</button></div>'
+   +'<div class="mjh">JEUX OUVERTS / FERMÉS</div><div class="row">'+MJG.map(function(g){return '<button class="b" style="padding:7px 10px" data-cl="'+g[0]+'" data-n="'+g[1]+'"></button>';}).join('')+'</div>'
+   +'<div class="row" style="margin-top:8px"><button class="b off" id="mj-all0">TOUT FERMER</button><button class="b g" id="mj-all1">TOUT OUVRIR</button></div>');
+  document.querySelectorAll('#gbody [data-d]').forEach(function(b){b.onclick=function(){var n=Math.floor(+document.getElementById('mj-amt').value);if(!(n>0)){toast('⚠ Montant invalide');return;}mjGive(b.dataset.r,n*+b.dataset.d);};});
+  document.querySelectorAll('[data-cl]').forEach(function(b){b.onclick=function(){var c=Object.assign({},CLOSED),k=b.dataset.cl;if(c[k])delete c[k];else c[k]=1;mjClose(c);};});
+  document.getElementById('mj-all0').onclick=function(){var c={};MJG.forEach(function(g){c[g[0]]=1;});mjClose(c);};
+  document.getElementById('mj-all1').onclick=function(){mjClose({});};
+  document.getElementById('mj-reset').onclick=function(){if(!confirm('Remettre à zéro le bilan de tous les joueurs ? Leurs jetons ne changent pas.'))return;ROLES.forEach(function(r){var z={bet:0,win:0,n:0};if(mjPub('/net/'+r,z,true))NET[r]=z;});paintMJ();};
+  var say=function(){var e=document.getElementById('mj-txt'),t=e.value.trim();if(t&&mjPub('/ev',{txt:'📢 '+esc(t),mj:1,t:Date.now()}))e.value='';};
+  document.getElementById('mj-say').onclick=say;document.getElementById('mj-txt').onkeydown=function(e){if(e.key==='Enter')say();};
+  paintMJ();
 }
 })();
 </script>
