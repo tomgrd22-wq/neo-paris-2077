@@ -67,3 +67,6 @@ Couleurs : Tamuro `#ff2040`, Kiki `#ffaa00`, Fury `#00ff88`, Moon `#00ccff`, Kei
 - Jeux : machines à sous, roulette, Chō-han, roue de la fortune, pachinko, course de drones, bar,
   blackjack (renvoie vers `table-blackjack.html`), caisse (jetons ↔ banque), panneau MJ.
   Mode spectateur via `/live/<rôle>`.
+- Son : tout est synthétisé en WebAudio (musique, brouhaha, bruits de salle placés selon la position du
+  joueur, effets), sans fichier audio. Volumes dans `localStorage` (`casino_son`). « Tout fermer » côté
+  MJ coupe musique et foule.

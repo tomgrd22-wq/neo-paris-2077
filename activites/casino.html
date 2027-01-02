@@ -39,6 +39,11 @@ canvas{display:block}
 @media(min-width:1000px){#modal{top:0;justify-content:flex-end;align-items:center;padding:14px}#modal .gwin{width:430px;max-height:92vh}}
 body.gm #cross,body.gm #prompt,body.gm #help,body.gm #joy{display:none!important}
 #modal.on{display:flex}
+#son{pointer-events:auto;align-self:flex-start;cursor:pointer;color:#e8e2f4;font-family:inherit}
+#sonp{display:none;pointer-events:auto;border-radius:12px;padding:10px 14px;width:260px}
+#sonp.on{display:block}
+#sonp label{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0;font-size:11px;white-space:nowrap}
+#sonp input{width:120px;accent-color:#ff33cc;cursor:pointer}
 .toast.mj{border-color:#ff33cc;color:#fff;font-size:17px;padding:14px 24px;box-shadow:0 0 30px rgba(255,51,204,.5)}
 .mji{background:#0d0a14;border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:9px;color:#fff;font:14px 'Share Tech Mono',monospace;min-width:0}
 .mjh{font:700 11px 'Orbitron',monospace;letter-spacing:2px;color:#00ccff;margin:14px 0 6px}
@@ -97,7 +102,7 @@ body.gm #cross,body.gm #prompt,body.gm #help,body.gm #joy{display:none!important
 <div id="loading" style="display:none">CHARGEMENT DU CASINO…</div>
 <div id="scene"></div>
 <div class="hud" id="cross"></div>
-<div class="hud" id="hud-tl"><div class="pill" id="hud-me"></div><div class="pill">🪙 <b id="hud-chips">0</b> jetons</div></div>
+<div class="hud" id="hud-tl"><div class="pill" id="hud-me"></div><div class="pill">🪙 <b id="hud-chips">0</b> jetons</div><button class="pill" id="son">🔊 SON</button><div class="pill" id="sonp"></div></div>
 <div class="hud" id="hud-tr"><div class="who" id="hud-who"></div></div>
 <div class="hud" id="help">ZQSD / WASD : se déplacer · ← → : tourner · glisser la souris : regarder · E : jouer · R : regarder un joueur</div>
 <div class="hud" id="prompt"></div>
@@ -122,7 +127,7 @@ function start(){
   base='spectre_casino_v1_'+code;window.role=role;window.sCode=code;
   document.getElementById('login').style.display='none';
   document.getElementById('hud-me').innerHTML='<span style="color:'+COL[role]+'">● '+LBL[role]+'</span>';
-  var go=function(){if(go.done)return;go.done=1;document.getElementById('loading').style.display='none';build();connect();};
+  var go=function(){if(go.done)return;go.done=1;document.getElementById('loading').style.display='none';build();sndUI();connect();};
   if(window.THREE&&window.GLTFLoader)go();else{document.getElementById('loading').style.display='flex';addEventListener('three-ready',go);setTimeout(function(){if(!go.done&&window.THREE)go();else if(!go.done)document.getElementById('loading').textContent='3D INDISPONIBLE SUR CET APPAREIL';},12000);}
 }
 (function(){
@@ -145,7 +150,7 @@ function connect(){
     if(t===base+'/mj'){CLOSED=(d&&d.closed)||{};applyClosed();return;}
     m=t.match(/\/pos\/(\w+)$/);if(m){if(m[1]!==role)updOther(m[1],d);return;}
     m=t.match(/\/live\/(\w+)$/);if(m){onLive(m[1],d);return;}
-    if(t===base+'/ev'&&d.txt){toast(d.txt,d.mj);}
+    if(t===base+'/ev'&&d.txt){toast(d.txt,d.mj);if(d.mj)mjChime();}
   });
 }
 /* ── bilan des joueurs, jeux fermés par le MJ, partie en cours ── */
@@ -158,13 +163,92 @@ function countPlay(p){if(role==='mj')return;var o=NET[role]||{bet:0,win:0,n:0};N
 function endPlay(){busy=false;if(PLAY)countPlay(PLAY);PLAY=null;try{sessionStorage.removeItem(playKey());}catch(e){}setTimeout(applyClosed,2500);}
 function restorePlay(){if(RESTO)return;RESTO=true;if(PLAY)return;var p=null;try{p=JSON.parse(sessionStorage.getItem(playKey()));sessionStorage.removeItem(playKey());}catch(e){}if(!p)return;
   setTimeout(function(){countPlay(p);if(p.win){setChips(chips+p.win);toast('↩ Partie interrompue : tu avais gagné <b>'+fmt(p.win)+'</b> jetons, ils sont crédités.');}else toast('↩ Partie interrompue : la mise de '+fmt(p.bet)+' jetons était perdue.');},800);}
-function applyClosed(){near=undefined;paintMJ();if(!busy&&inGame&&isClosed(inGame)){closeGame();toast('🔒 Le MJ a fermé ce jeu.');}}
+function applyClosed(){near=undefined;levels(.8);paintMJ();if(!busy&&inGame&&isClosed(inGame)){closeGame();toast('🔒 Le MJ a fermé ce jeu.');}}
 function setChips(n){chips=Math.max(0,Math.round(n));chipsAll[role]=chips;paintChips();if(mc&&mc.connected)mc.publish(base+'/chips/'+role,JSON.stringify({v:chips,t:Date.now()}),{retain:true,qos:1});}
 function paintChips(){paintCaisse();document.getElementById('hud-chips').textContent=fmt(chips);var e=document.getElementById('g-chips');if(e)e.textContent=fmt(SPEC?(chipsAll[SPEC]||0):chips);}
 function announce(txt){if(mc&&mc.connected)mc.publish(base+'/ev',JSON.stringify({txt:txt,t:Date.now()}));else toast(txt);}
 function bigWin(game,bet,win){if(win>=500||win>=bet*8)announce('🎰 <b style="color:'+COL[role]+'">'+LBL[role]+'</b> gagne <b>'+fmt(win)+'</b> jetons à '+game+' !');}
 /* ═════════════ SON ═════════════ */
-var AC=null;function beep(f,d,tp,v){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();var o=AC.createOscillator(),g=AC.createGain();o.type=tp||'square';o.frequency.value=f;g.gain.value=v||.03;g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+(d||.08));o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+(d||.08)+.02);}catch(e){}}
+/* Tout est synthétisé (aucun fichier audio) : musique lounge, brouhaha, machines et verres au loin.
+   Trois volumes : mus, amb, fx. Réglages gardés sur l'appareil. */
+var AC=null,BUS=null,SND={on:1,mus:.5,amb:.5,fx:.8},AMB=null,DUCK=0;
+try{var sv=JSON.parse(localStorage.getItem('casino_son'));if(sv)['on','mus','amb','fx'].forEach(function(k){if(typeof sv[k]==='number'&&sv[k]>=0&&sv[k]<=1)SND[k]=sv[k];});}catch(e){}
+function audio(){
+  if(AC)return AC;AC=new (window.AudioContext||window.webkitAudioContext)();
+  var out=AC.createDynamicsCompressor();out.threshold.value=-14;out.ratio.value=4;out.connect(AC.destination);
+  BUS={out:out};['mus','amb','fx'].forEach(function(k){BUS[k]=AC.createGain();BUS[k].gain.value=0;BUS[k].connect(out);});
+  /* écho de la salle */
+  var n=AC.sampleRate*1.8|0,b=AC.createBuffer(2,n,AC.sampleRate);for(var c=0;c<2;c++){var d=b.getChannelData(c);for(var i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);}
+  ['mus','amb'].forEach(function(k){var cv=AC.createConvolver(),g=AC.createGain();cv.buffer=b;g.gain.value=.5;BUS[k+'R']=cv;cv.connect(g);g.connect(BUS[k]);});
+  levels(.01);return AC;}
+function allClosed(){return MJG.every(function(g){return CLOSED[g[0]];});}
+function levels(t){if(!AC)return;var on=SND.on?1:0,q=allClosed()?0:1,d=Date.now()<DUCK?.25:1,now=AC.currentTime;
+  BUS.mus.gain.setTargetAtTime(on*q*d*SND.mus*2,now,t||.3);BUS.amb.gain.setTargetAtTime(on*q*d*SND.amb*2,now,t||.3);BUS.fx.gain.setTargetAtTime(on*SND.fx*1.25,now,.02);}
+function beep(f,d,tp,v){if(!SND.on||document.hidden)return;try{audio();var o=AC.createOscillator(),g=AC.createGain();o.type=tp||'square';o.frequency.value=f;g.gain.value=v||.03;g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+(d||.08));o.connect(g);g.connect(BUS.fx);o.start();o.stop(AC.currentTime+(d||.08)+.02);}catch(e){}}
+function mjChime(){DUCK=Date.now()+4000;levels(.1);setTimeout(levels,4100);[659,523,784].forEach(function(f,i){setTimeout(function(){beep(f,.5,'sine',.12);},i*190);});}
+/* une note : oscillateur → filtre → enveloppe → bus (et écho) */
+function note(bus,m,t,d,v,o){o=o||{};var os=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain(),end=t+d+(o.rel||.1);
+  os.type=o.w||'sine';os.frequency.value=440*Math.pow(2,(m-69)/12);os.detune.value=o.det||0;f.type='lowpass';f.frequency.value=o.cut||4000;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+(o.att||.008));g.gain.setTargetAtTime(o.sus!=null?v*o.sus:0,t+(o.att||.008),o.dec||d/3);g.gain.setTargetAtTime(0,t+d,(o.rel||.1)/4);
+  os.connect(f);f.connect(g);var x=g;if(o.pan!=null&&AC.createStereoPanner){x=AC.createStereoPanner();x.pan.value=o.pan;g.connect(x);}
+  x.connect(BUS[bus]);if(o.rev){var s=AC.createGain();s.gain.value=o.rev;x.connect(s);s.connect(BUS[bus+'R']);}os.start(t);os.stop(end);}
+function hit(t,d,v,fq,tp){var n=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();n.buffer=AMB.noise;f.type=tp||'highpass';f.frequency.value=fq;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);n.connect(f);f.connect(g);g.connect(BUS.mus);n.start(t,Math.random());n.stop(t+d+.01);}
+/* musique : synthwave lounge, 4 accords, mélodie improvisée */
+var CHORDS=[[45,[57,60,64,67,71]],[41,[57,60,64,65,67]],[38,[53,57,60,64,65]],[40,[56,59,62,64,67]]],PENTA=[69,72,74,76,79,81,84];
+function musicStep(k,t,st){
+  var bar=Math.floor(k/16),q=k%16,c=CHORDS[Math.floor(bar/2)%4],part=Math.floor(bar/8)%4;if(q%2)t+=st*.14;
+  if(q===0&&bar%2===0)c[1].forEach(function(n,i){[-7,7].forEach(function(det){note('mus',n,t,st*31,.011,{w:'sawtooth',det:det,cut:750,att:.9,rel:1.2,sus:.8,dec:1,pan:(i-2)*.25,rev:.5});});});
+  if([0,3,6,10,13].indexOf(q)>=0&&!(part===0&&bar%8<2))note('mus',c[0]-(q===10?0:12)+(q===13?7:0),t,st*1.8,.085,{w:'triangle',cut:500,dec:.25});
+  if(part>0){if(q===0||q===8||(q===11&&bar%2)){note('mus',33,t,.16,.16,{cut:200,dec:.05});}
+    if(q===4||q===12)hit(t,.14,.022,1800,'bandpass');if(q%2===0)hit(t,q%4===2?.07:.03,q%4===2?.014:.007,8000);}
+  if([2,7,9,14].indexOf(q)>=0&&Math.random()<.6){var n=c[1][Math.floor(Math.random()*5)]+12;note('mus',n,t,.35,.022,{w:'triangle',cut:2200,dec:.15,pan:Math.random()-.5,rev:.6});}
+  if(part>=2&&q%2===0&&Math.random()<.24){AMB.mel=Math.max(0,Math.min(6,AMB.mel+Math.floor(Math.random()*5)-2));note('mus',PENTA[AMB.mel],t,.5,.028,{cut:3000,dec:.3,rev:1});}
+}
+/* brouhaha : 10 voix qui marmonnent, sans mots, dans une boucle de 8 s */
+function crowdBuffer(){var sr=16000,n=sr*8,b=AC.createBuffer(1,n,sr),d=b.getChannelData(0),F=[[600,1000],[400,1900],[300,800],[500,1500],[700,1200]],pk=0,i;
+  for(var v=0;v<10;v++){var f0=95+Math.random()*120,p=Math.random()*n|0,end=p+n;while(p<end-sr*.4){
+    for(var w=2+Math.random()*8|0;w>0&&p<end-sr*.4;w--){var L=sr*(.09+Math.random()*.15)|0,f=f0*(.88+Math.random()*.26),fm=F[Math.random()*5|0],a=.4+Math.random()*.6;
+      for(var h=1;h<=10;h++){var hz=f*h,am=a*(Math.exp(-Math.pow((hz-fm[0])/180,2))+.5*Math.exp(-Math.pow((hz-fm[1])/260,2))+.25/h);if(am<.02)continue;var k=2*Math.PI*hz/sr;
+        for(i=0;i<L;i++)d[(p+i)%n]+=am*Math.sin(k*i)*Math.sin(Math.PI*i/L);}
+      p+=L*(.8+Math.random()*.3)|0;}
+    p+=sr*(.2+Math.random()*1.2)|0;}}
+  for(i=0;i<n;i++)pk=Math.max(pk,Math.abs(d[i]));for(i=0;i<n;i++)d[i]/=pk;return b;}
+/* volume et côté d'un son placé en (x,z) dans la salle, selon le joueur */
+function spat(x,z){var dx=x-pos.x,dz=z-pos.z,d=Math.hypot(dx,dz)||.01;return {g:1/(1+d*d/20),pan:Math.max(-.8,Math.min(.8,(dx*Math.cos(yaw)-dz*Math.sin(yaw))/Math.max(d,2)))};}
+function roomEvent(){var t=AC.currentTime+.05,k=Math.random(),s,i;
+  if(k<.45){s=spat(-9+Math.random()*6,9.1);for(i=0;i<1+Math.random()*2;i++)[96.5,103.3,110.2].forEach(function(m,j){note('amb',m+i*.7,t+i*.13,.25,.03*s.g/(j+1),{cut:12000,dec:.07,pan:s.pan,rev:.6});});}
+  else if(k<.85){s=spat(-12.2,SLOTS.length?SLOTS[Math.random()*SLOTS.length|0].z:0);var up=Math.random()<.5;for(i=0;i<8;i++)note('amb',[72,76,79,84,79,84,88,91][up?i:7-i],t+i*.09,.1,.03*s.g,{w:'square',cut:2500,dec:.04,pan:s.pan,rev:.6});}
+  else{s=spat(-12.2,0);for(i=0;i<14;i++)note('amb',98+Math.random()*12,t+i*.06+Math.random()*.03,.08,.028*s.g,{cut:12000,dec:.03,pan:s.pan,rev:.4});}}
+function startAmb(){
+  if(!SND.on||!pos)return;try{audio();if(!document.hidden&&AC.state!=='running')AC.resume();}catch(e){return;}
+  if(AMB){levels();return;}
+  AMB={mel:3,k:0,next:0,ev:0};var nb=AMB.noise=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=nb.getChannelData(0);for(var i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  /* ventilation */
+  var v=AC.createBufferSource(),vf=AC.createBiquadFilter(),vg=AC.createGain();v.buffer=nb;v.loop=true;vf.type='lowpass';vf.frequency.value=160;vg.gain.value=.035;v.connect(vf);vf.connect(vg);vg.connect(BUS.amb);v.start();
+  /* foule à gauche et à droite */
+  AMB.crowd=AC.createGain();AMB.crowd.gain.value=.05;AMB.crowd.connect(BUS.amb);AMB.crowd.connect(BUS.ambR);
+  var cb=crowdBuffer();[-.6,.6].forEach(function(p,i){var c=AC.createBufferSource(),f=AC.createBiquadFilter();c.buffer=cb;c.loop=true;c.playbackRate.value=i?.94:1.03;f.type='lowpass';f.frequency.value=1500;c.connect(f);var x=f;if(AC.createStereoPanner){x=AC.createStereoPanner();x.pan.value=p;f.connect(x);}x.connect(AMB.crowd);c.start(0,i*3.7);});
+  var st=60/84/4;
+  setInterval(function(){if(AC.state!=='running'||!SND.on)return;var now=AC.currentTime;
+    if(AMB.next<now)AMB.next=now+.06;
+    while(AMB.next<now+.5){if(SND.mus>0&&!allClosed())musicStep(AMB.k,AMB.next,st);AMB.k++;AMB.next+=st;}
+    AMB.crowd.gain.setTargetAtTime(.07+.13*spat(-6,8).g,now,.5);
+    if(now>AMB.ev){if(AMB.ev&&SND.amb>0&&!allClosed())roomEvent();AMB.ev=now+2.5+Math.random()*5;}},120);
+  levels(1);}
+function saveSnd(){try{localStorage.setItem('casino_son',JSON.stringify(SND));}catch(e){}}
+function sndUI(){
+  var b=document.getElementById('son'),p=document.getElementById('sonp');
+  p.innerHTML=[['mus','🎵 Musique'],['amb','👥 Ambiance'],['fx','🎰 Effets']].map(function(k){return '<label>'+k[1]+'<input type="range" min="0" max="100" data-s="'+k[0]+'" value="'+Math.round(SND[k[0]]*100)+'"></label>';}).join('')+'<button class="b" id="sonm" style="width:100%;padding:7px;font-size:10px"></button>';
+  var m=document.getElementById('sonm');
+  function paint(){b.textContent=SND.on?'🔊 SON':'🔇 SON COUPÉ';m.textContent=SND.on?'COUPER LE SON':'REMETTRE LE SON';}
+  b.onclick=function(){p.classList.toggle('on');b.blur();};
+  m.onclick=function(){SND.on=SND.on?0:1;saveSnd();paint();m.blur();startAmb();levels(.05);};
+  p.querySelectorAll('input').forEach(function(r){r.oninput=function(){SND[r.dataset.s]=+r.value/100;saveSnd();levels(.05);};r.onchange=function(){r.blur();if(r.dataset.s==='fx')beep(880,.12,'triangle',.05);};});
+  paint();
+  /* les navigateurs n'autorisent le son qu'après un premier geste */
+  ['pointerdown','pointerup','keydown','touchend'].forEach(function(e){addEventListener(e,function(){if(!AMB||AC.state!=='running')startAmb();},true);});
+  document.addEventListener('visibilitychange',function(){if(!AC)return;if(document.hidden)AC.suspend();else if(SND.on)AC.resume();});
+}
 function winJingle(){[523,659,784,1046].forEach(function(f,i){setTimeout(function(){beep(f,.15,'triangle',.05);},i*110);});}
 
 /* ═════════════ SCÈNE 3D ═════════════ */
