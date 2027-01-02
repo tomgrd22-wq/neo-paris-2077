@@ -39,6 +39,7 @@ canvas{display:block}
 @media(min-width:1000px){#modal{top:0;justify-content:flex-end;align-items:center;padding:14px}#modal .gwin{width:430px;max-height:92vh}}
 body.gm #cross,body.gm #prompt,body.gm #help,body.gm #joy{display:none!important}
 #modal.on{display:flex}
+#mjb{pointer-events:auto;align-self:flex-start;cursor:pointer;color:#ffd400;border-color:#ffd400;font-family:inherit}
 #son{pointer-events:auto;align-self:flex-start;cursor:pointer;color:#e8e2f4;font-family:inherit}
 #sonp{display:none;pointer-events:auto;border-radius:12px;padding:10px 14px;width:260px}
 #sonp.on{display:block}
@@ -102,7 +103,7 @@ body.gm #cross,body.gm #prompt,body.gm #help,body.gm #joy{display:none!important
 <div id="loading" style="display:none">CHARGEMENT DU CASINO…</div>
 <div id="scene"></div>
 <div class="hud" id="cross"></div>
-<div class="hud" id="hud-tl"><div class="pill" id="hud-me"></div><div class="pill">🪙 <b id="hud-chips">0</b> jetons</div><button class="pill" id="son">🔊 SON</button><div class="pill" id="sonp"></div></div>
+<div class="hud" id="hud-tl"><div class="pill" id="hud-me"></div><div class="pill">🪙 <b id="hud-chips">0</b> jetons</div><button class="pill" id="mjb" style="display:none">🎛 PANNEAU MJ</button><button class="pill" id="son">🔊 SON</button><div class="pill" id="sonp"></div></div>
 <div class="hud" id="hud-tr"><div class="who" id="hud-who"></div></div>
 <div class="hud" id="help">ZQSD / WASD : se déplacer · ← → : tourner · glisser la souris : regarder · E : jouer · R : regarder un joueur</div>
 <div class="hud" id="prompt"></div>
@@ -127,7 +128,7 @@ function start(){
   base='spectre_casino_v1_'+code;window.role=role;window.sCode=code;
   document.getElementById('login').style.display='none';
   document.getElementById('hud-me').innerHTML='<span style="color:'+COL[role]+'">● '+LBL[role]+'</span>';
-  var go=function(){if(go.done)return;go.done=1;document.getElementById('loading').style.display='none';build();sndUI();connect();};
+  var go=function(){if(go.done)return;go.done=1;document.getElementById('loading').style.display='none';build();sndUI();if(role==='mj'){var mb=document.getElementById('mjb');mb.style.display='block';mb.onclick=function(){mb.blur();toggleMJ();};}connect();};
   if(window.THREE&&window.GLTFLoader)go();else{document.getElementById('loading').style.display='flex';addEventListener('three-ready',go);setTimeout(function(){if(!go.done&&window.THREE)go();else if(!go.done)document.getElementById('loading').textContent='3D INDISPONIBLE SUR CET APPAREIL';},12000);}
 }
 (function(){
@@ -602,7 +603,7 @@ function build(){
   if(role==='mj')station('mj','Panneau du MJ (jetons, annonces, jeux)',0,10.5,1.4);
   /* contrôles */
   addEventListener('resize',function(){CAM.aspect=innerWidth/innerHeight;CAM.updateProjectionMatrix();R.setSize(innerWidth,innerHeight);});
-  addEventListener('keydown',function(e){if(document.getElementById('modal').classList.contains('on')){if(e.key==='Escape')closeGame();return;}KEYS[e.code]=1;if(e.code==='KeyE'||e.code==='Enter'||e.code==='Space'){if(near)openGame(near.id);e.preventDefault();}if(e.code==='KeyR'&&nearWatch)watch(nearWatch);if(/Arrow/.test(e.code))e.preventDefault();});
+  addEventListener('keydown',function(e){if(document.getElementById('modal').classList.contains('on')){if(e.key==='Escape')closeGame();return;}KEYS[e.code]=1;if(e.code==='KeyE'||e.code==='Enter'||e.code==='Space'){if(near)openGame(near.id);e.preventDefault();}if(e.code==='KeyR'&&nearWatch)watch(nearWatch);if(e.key==='m'||e.key==='M')toggleMJ();if(/Arrow/.test(e.code))e.preventDefault();});
   addEventListener('keyup',function(e){KEYS[e.code]=0;});
   addEventListener('blur',function(){KEYS={};});
   var drag=null,el=R.domElement;
@@ -938,14 +939,16 @@ function mjGive(r,d){var v=Math.max(0,(chipsAll[r]||0)+d);if(mjPub('/chips/'+r,{
 function mjClose(c){if(mjPub('/mj',{closed:c,t:Date.now()},true)){CLOSED=c;paintMJ();}}
 /* met à jour les valeurs sans redessiner (ne coupe pas la saisie) */
 function paintMJ(){if(inGame!=='mj')return;
-  ROLES.forEach(function(r){var a=document.getElementById('mjc-'+r),b=document.getElementById('mjn-'+r),o=NET[r];if(a)a.textContent='🪙 '+fmt(chipsAll[r]||0);
-    if(b){var n=o?o.win-o.bet:0;b.textContent=o&&o.n?(n>0?'+':'')+fmt(n)+' en '+o.n+(o.n>1?' parties':' partie'):'pas encore joué';b.style.color=!o||!o.n?'rgba(255,255,255,.45)':n>=0?'#00ff88':'#ff4060';}});
+  ROLES.concat(['mj']).forEach(function(r){var a=document.getElementById('mjc-'+r),b=document.getElementById('mjn-'+r),o=NET[r];if(a)a.textContent='🪙 '+fmt(chipsAll[r]||0);
+    if(b&&r==='mj')b.textContent='pour jouer toi-même, hors bilan';else if(b){var n=o?o.win-o.bet:0;b.textContent=o&&o.n?(n>0?'+':'')+fmt(n)+' en '+o.n+(o.n>1?' parties':' partie'):'pas encore joué';b.style.color=!o||!o.n?'rgba(255,255,255,.45)':n>=0?'#00ff88':'#ff4060';}});
   document.querySelectorAll('[data-sc]').forEach(function(b){b.classList.toggle('on',b.dataset.sc===SCENE);});
   document.querySelectorAll('[data-cl]').forEach(function(b){var c=!!CLOSED[b.dataset.cl];b.classList.toggle('off',c);b.classList.toggle('g',!c);b.textContent=(c?'🔒 ':'')+b.dataset.n;});}
+/* bouton à l'écran ou touche M : ouvre / ferme le panneau de n'importe où */
+function toggleMJ(){if(role!=='mj')return;if(inGame==='mj'){closeGame();return;}if(busy&&!SPEC){toast('⏳ Attends la fin de la partie en cours.');return;}if(inGame)closeGame();openGame('mj');}
 function renderMJ(){
   G('<h2>PANNEAU MJ</h2><div class="gsub">Jetons, bilan des joueurs, annonces et ouverture des jeux. Les jetons donnés ici ne passent pas par la banque.</div>'
    +'<div class="mjh">JETONS ET BILAN</div><div class="row" style="justify-content:flex-start;font-size:12px">Montant : <input class="mji" id="mj-amt" type="number" min="1" step="1" value="100" style="width:110px"></div>'
-   +ROLES.map(function(r){return '<div style="display:flex;align-items:center;gap:8px;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08)"><div><b style="color:'+COL[r]+';font-family:Orbitron,monospace;letter-spacing:2px">'+LBL[r]+'</b> <span id="mjc-'+r+'"></span><br><span id="mjn-'+r+'" style="font-size:11px"></span></div><span class="row" style="flex-wrap:nowrap"><button class="b" style="padding:7px 10px" data-r="'+r+'" data-d="-1">RETIRER</button><button class="b y" style="padding:7px 10px" data-r="'+r+'" data-d="1">DONNER</button></span></div>';}).join('')
+   +ROLES.concat(['mj']).map(function(r){return '<div style="display:flex;align-items:center;gap:8px;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08)"><div><b style="color:'+COL[r]+';font-family:Orbitron,monospace;letter-spacing:2px">'+LBL[r]+'</b> <span id="mjc-'+r+'"></span><br><span id="mjn-'+r+'" style="font-size:11px"></span></div><span class="row" style="flex-wrap:nowrap"><button class="b" style="padding:7px 10px" data-r="'+r+'" data-d="-1">RETIRER</button><button class="b y" style="padding:7px 10px" data-r="'+r+'" data-d="1">DONNER</button></span></div>';}).join('')
    +'<div class="row" style="margin-top:8px"><button class="b" id="mj-reset" style="padding:7px 10px">REMETTRE LES BILANS À ZÉRO</button></div>'
    +'<div class="mjh">ANNONCE À TOUTE LA SALLE</div><div class="row" style="flex-wrap:nowrap"><input class="mji" id="mj-txt" maxlength="140" placeholder="Ex. : Descente de la NCPD !" style="flex:1"><button class="b g" id="mj-say">ENVOYER</button></div>'
    +'<div class="mjh">AMBIANCE DE LA SALLE</div><div class="row">'+[['','💡 Normale'],['police','🚨 Descente de police'],['noir','🔌 Panne de courant'],['vip','🥂 Soirée VIP']].map(function(g){return '<button class="b" style="padding:7px 10px" data-sc="'+g[0]+'">'+g[1]+'</button>';}).join('')+'</div><div class="gsub" style="margin:6px 0 0;text-align:center">Pendant une panne, les joueurs ne peuvent plus jouer. Retour automatique à la normale après 2 h si on rouvre la page.</div>'
