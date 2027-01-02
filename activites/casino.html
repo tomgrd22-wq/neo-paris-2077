@@ -135,7 +135,7 @@ function connect(){
   mc.on('connect',function(){mc.subscribe([base+'/chips/+',base+'/pos/+',base+'/ev','spectre_finances_v1_'+code]);});
   mc.on('message',function(t,p){
     if(!p||!p.length)return;var s=p.toString(),d;try{d=JSON.parse(s);}catch(e){return;}
-    if(t==='spectre_finances_v1_'+code){if(d.type==='state'&&d.state){BANK=d.state;if(inGame==='caisse')renderCaisse();}return;}
+    if(t==='spectre_finances_v1_'+code){if(d.type==='state'&&d.state){BANK=d.state;paintCaisse();}return;}
     var m=t.match(/\/chips\/(\w+)$/);if(m){chipsAll[m[1]]=+d.v||0;if(m[1]===role){chips=chipsAll[role];}paintChips();if(inGame==='mj')renderMJ();return;}
     m=t.match(/\/pos\/(\w+)$/);if(m){if(m[1]!==role)updOther(m[1],d);return;}
     m=t.match(/\/live\/(\w+)$/);if(m){onLive(m[1],d);return;}
@@ -143,7 +143,7 @@ function connect(){
   });
 }
 function setChips(n){chips=Math.max(0,Math.round(n));chipsAll[role]=chips;paintChips();if(mc&&mc.connected)mc.publish(base+'/chips/'+role,JSON.stringify({v:chips,t:Date.now()}),{retain:true,qos:1});}
-function paintChips(){document.getElementById('hud-chips').textContent=fmt(chips);var e=document.getElementById('g-chips');if(e)e.textContent=fmt(SPEC?(chipsAll[SPEC]||0):chips);}
+function paintChips(){paintCaisse();document.getElementById('hud-chips').textContent=fmt(chips);var e=document.getElementById('g-chips');if(e)e.textContent=fmt(SPEC?(chipsAll[SPEC]||0):chips);}
 function announce(txt){if(mc&&mc.connected)mc.publish(base+'/ev',JSON.stringify({txt:txt,t:Date.now()}));else toast(txt);}
 function bigWin(game,bet,win){if(win>=500||win>=bet*8)announce('🎰 <b style="color:'+COL[role]+'">'+LBL[role]+'</b> gagne <b>'+fmt(win)+'</b> jetons à '+game+' !');}
 /* ═════════════ SON ═════════════ */
@@ -633,6 +633,8 @@ function rSpinAnim(n,cb){
       BALL.position.set(RW.position.x+Math.sin(ba)*rad,RW.position.y+.06+bob,RW.position.z+Math.cos(ba)*rad);if(Math.random()<.2&&e>.7)beep(1400,.008,'square',.01);},
     function(){RWspin=false;ballLanded=n;beep(500,.05);cb();});
 }
+/* les jetons posés ne sont débités qu'au lancer : fermer la table ou la page ne fait rien perdre */
+function rTotal(){var t=0;for(var k in rBets)t+=rBets[k];return t;}
 function gRoulette(){
   rBets={};
   var cells='<div class="zr" data-k="n0">0</div>';for(var row=0;row<3;row++)for(var col=0;col<12;col++){var n=col*3+3-row;cells+='<div class="'+(RED.indexOf(n)>=0?'rd':'bk')+'" data-k="n'+n+'" style="grid-row:'+(row+1)+';grid-column:'+(col+2)+'">'+n+'</div>';}
@@ -642,14 +644,14 @@ function gRoulette(){
    +'<div style="overflow:auto;display:flex;justify-content:center"><div class="board" id="board">'+cells+'</div></div>'
    +'<div class="res" id="g-res">'+(SPEC?'Les mises de '+LBL[SPEC]+' s\'affichent en direct.':'Faites vos jeux !')+'</div>'+betRow('rc',[10,50,100,500],rChip)
    +'<div class="row ctl" style="margin-top:8px"><button class="b" id="rclear">EFFACER</button><button class="b g" id="rspin" style="padding:12px 30px">🎡 LANCER LA BILLE</button></div><div id="rtot" style="text-align:center;font-size:12px;margin-top:6px;opacity:.7"></div>');
-  function paintBets(){document.querySelectorAll('#board [data-k]').forEach(function(c){var k=c.dataset.k,x=c.querySelector('.chip');if(x)x.remove();if(rBets[k])c.insertAdjacentHTML('beforeend','<span class="chip">'+rBets[k]+'</span>');});var t=0;for(var k in rBets)t+=rBets[k];var e=document.getElementById('rtot');if(e)e.textContent=t?'Total misé : '+fmt(t)+' jetons':'';}
+  function paintBets(){document.querySelectorAll('#board [data-k]').forEach(function(c){var k=c.dataset.k,x=c.querySelector('.chip');if(x)x.remove();if(rBets[k])c.insertAdjacentHTML('beforeend','<span class="chip">'+rBets[k]+'</span>');});var t=rTotal(),e=document.getElementById('rtot');if(e)e.textContent=t?'Total misé : '+fmt(t)+' jetons'+(SPEC||busy?'':' (débités au lancer)'):'';}
   if(SPEC){LIVEH=function(ev){if(ev.t==='bets'){rBets=ev.bets||{};paintBets();}else if(ev.t==='spin'){rBets=ev.bets||{};paintBets();res('Rien ne va plus…');rSpinAnim(ev.n,function(){var colr=ev.n===0?'vert':RED.indexOf(ev.n)>=0?'rouge':'noir';if(ev.win)res('Le '+ev.n+' '+colr+' ! '+LBL[SPEC]+' GAGNE +'+fmt(ev.win)+' jetons','w');else res('Le '+ev.n+' '+colr+'. '+LBL[SPEC]+' perd.','l');rBets={};paintBets();});}};return;}
   bindBet('rc',function(v){rChip=v;});
-  document.querySelectorAll('#board [data-k]').forEach(function(c){c.onclick=function(){if(busy||!needChips(rChip))return;setChips(chips-rChip);rBets[c.dataset.k]=(rBets[c.dataset.k]||0)+rChip;beep(700,.04);paintBets();live({t:'bets',bets:rBets});};});
-  document.getElementById('rclear').onclick=function(){if(busy)return;var t=0;for(var k in rBets)t+=rBets[k];setChips(chips+t);rBets={};paintBets();live({t:'bets',bets:rBets});};
+  document.querySelectorAll('#board [data-k]').forEach(function(c){c.onclick=function(){if(busy||!needChips(rTotal()+rChip))return;rBets[c.dataset.k]=(rBets[c.dataset.k]||0)+rChip;beep(700,.04);paintBets();live({t:'bets',bets:rBets});};});
+  document.getElementById('rclear').onclick=function(){if(busy)return;rBets={};paintBets();live({t:'bets',bets:rBets});};
   document.getElementById('rspin').onclick=function(){
     if(busy)return;if(!Object.keys(rBets).length){res('Place au moins une mise.','l');return;}
-    busy=true;res('Rien ne va plus…');var n=WORD[Math.floor(Math.random()*37)],win=0,lines=[],tot=0;
+    if(!needChips(rTotal()))return;busy=true;setChips(chips-rTotal());paintBets();res('Rien ne va plus…');var n=WORD[Math.floor(Math.random()*37)],win=0,lines=[],tot=0;
     for(var k in rBets){tot+=rBets[k];var m=rPays(k,n);if(m){win+=rBets[k]*m;lines.push(rLabel(k));}}
     live({t:'spin',n:n,bets:rBets,win:win});
     rSpinAnim(n,function(){busy=false;var colr=n===0?'vert':RED.indexOf(n)>=0?'rouge':'noir';
@@ -687,10 +689,14 @@ function gDice(){
 }
 /* ── ROUE DE LA FORTUNE : la grande roue du mur tourne vraiment ── */
 var FW_SEG=[1,2,1,5,1,2,1,10,1,2,1,5,1,2,1,20,1,2,1,5,1,2,1,40],fBet=50,fPick=1;
+/* chance de chaque chiffre proportionnelle à 1/(chiffre+1) : tous les paris rendent le même taux (~86 %) */
+function fDraw(){var V=[1,2,5,10,20,40],t=0,r,v=1,i;V.forEach(function(x){t+=1/(x+1);});r=Math.random()*t;
+  for(i=0;i<V.length;i++){v=V[i];r-=1/(v+1);if(r<0)break;}
+  var c=[];FW_SEG.forEach(function(x,k){if(x===v)c.push(k);});return c[Math.floor(Math.random()*c.length)];}
 function fSpinAnim(i,cb){FWspin=true;var n=FW_SEG.length,a0=FW.rotation.z,tgt=(i+.5)/n*Math.PI*2,base=a0+Math.PI*2*4,to=base+(((tgt-base)%(Math.PI*2))+Math.PI*2)%(Math.PI*2),last=-1;
   tween(5200,function(p){FW.rotation.z=a0+(to-a0)*easeOut(p,3.2);var seg=Math.floor(((FW.rotation.z/(Math.PI*2))%1+1)%1*n);if(seg!==last){last=seg;beep(1500,.015,'square',.015);}},function(){FW.rotation.z=to;FWspin=false;setTimeout(function(){},0);cb();});}
 function gWheel(){
-  G('<h2>ROUE DE LA FORTUNE</h2><div class="gsub">Parie sur un chiffre : si la flèche rouge s\'arrête dessus, tu gagnes ta mise × ce chiffre (+ ta mise).</div>'+chipBar()
+  G('<h2>ROUE DE LA FORTUNE</h2><div class="gsub">Parie sur un chiffre : si la flèche rouge s\'arrête dessus, tu gagnes ta mise × ce chiffre (+ ta mise). Plus le chiffre est gros, plus il est rare.</div>'+chipBar()
    +'<div class="res" id="g-res">'+(SPEC?'En attente du prochain lancer…':'')+'</div>'
    +'<div class="row ctl" id="fp" style="margin-bottom:6px">'+[1,2,5,10,20,40].map(function(v){return '<button class="b'+(v===fPick?' on':'')+'" data-v="'+v+'">'+v+'</button>';}).join('')+'</div>'
    +betRow('fb',[10,50,100,250],fBet)+'<div class="row ctl" style="margin-top:10px"><button class="b g" id="fspin" style="padding:12px 34px">🎡 FAIRE TOURNER</button></div>');
@@ -698,7 +704,7 @@ function gWheel(){
   bindBet('fb',function(v){fBet=v;});bindBet('fp',function(v){fPick=v;});
   document.getElementById('fspin').onclick=function(){
     if(busy||!needChips(fBet))return;busy=true;setChips(chips-fBet);res('La roue tourne…');
-    var i=Math.floor(Math.random()*FW_SEG.length),v=FW_SEG[i],win=v===fPick?fBet*(v+1):0;
+    var i=fDraw(),v=FW_SEG[i],win=v===fPick?fBet*(v+1):0;
     live({t:'spin',bet:fBet,pick:fPick,i:i,win:win});
     fSpinAnim(i,function(){busy=false;if(win){setChips(chips+win);res('La roue tombe sur '+v+' — GAGNÉ : +'+fmt(win)+' jetons !','w');winJingle();bigWin('la Roue de la Fortune',fBet,win);}else res('La roue tombe sur '+v+'. Perdu.','l');});
   };
@@ -713,7 +719,7 @@ function gPach(){
   G('<h2>PACHINKO NÉON</h2><div class="gsub">La bille tombe à travers les clous dorés et finit dans une case : ta mise est multipliée par le chiffre de la case. Les bords paient ×20 !</div>'+chipBar()
    +'<div class="res" id="g-res">'+(SPEC?'En attente de la prochaine bille…':'')+'</div>'+betRow('pb',[10,20,50,100,250],pBet)
    +'<div class="row ctl" style="margin-top:10px"><button class="b g" id="pgo" style="padding:12px 34px">⚪ LANCER LA BILLE</button></div>');
-  if(SPEC){LIVEH=function(ev){if(ev.t!=='drop')return;res(LBL[SPEC]+' lance une bille ('+ev.bet+')…');pachAnim(ev.path,function(k){var m=PACH.MULT[k];res('Case ×'+m+' — '+LBL[SPEC]+(ev.win>=ev.bet?' gagne ':' récupère ')+fmt(ev.win)+' jetons','w');});};return;}
+  if(SPEC){LIVEH=function(ev){if(ev.t!=='drop')return;res(LBL[SPEC]+' lance une bille ('+ev.bet+')…');pachAnim(ev.path,function(k){var m=PACH.MULT[k];res('Case ×'+m+' — '+LBL[SPEC]+(ev.win>=ev.bet?' gagne ':' récupère ')+fmt(ev.win)+' jetons',m>=1?'w':'l');});};return;}
   bindBet('pb',function(v){pBet=v;});
   document.getElementById('pgo').onclick=function(){
     if(busy||!needChips(pBet))return;busy=true;setChips(chips-pBet);res('La bille tombe…');
@@ -759,22 +765,24 @@ function hsh(t){var h=5381;for(var i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i
 function pinHash(p){return 'h'+hsh(code+'|pin|'+role+'|'+p).toString(36);}
 function bankOp(amt,note){var o={id:'t'+Date.now()+Math.random().toString(36).slice(2,5),t:Date.now(),kind:'money',amt:amt,cat:'casino',note:note};if(!BANK.history)BANK.history={};if(!BANK.history[role])BANK.history[role]=[];BANK.history[role].push(o);BANK.money[role]=(BANK.money[role]||0)+amt;mc.publish('spectre_finances_v1_'+code,JSON.stringify({type:'state',state:BANK}),{retain:true,qos:1});}
 var PIN={v:'',fails:0,until:0,cb:null};
+/* met à jour solde et bouton sans redessiner la caisse (le clavier du code secret reste ouvert) */
+function paintCaisse(){var b=document.getElementById('c-bal'),c=document.getElementById('cashout');if(b)b.textContent=BANK&&BANK.money?fmt(BANK.money[role]||0)+' eb':'…';if(c)c.textContent='💰 TOUT ENCAISSER ('+fmt(chips)+' jetons)';}
 function renderCaisse(){
   if(role==='mj'){G('<h2>CAISSE</h2><div class="gsub">Le MJ n\'a pas de compte : utilise le panneau MJ (près de l\'entrée) pour donner des jetons.</div>');return;}
   var bal=BANK&&BANK.money?(BANK.money[role]||0):null;
   G('<h2>CAISSE</h2><div class="gsub">Achète des jetons avec ton compte <b>CRED//NOIR</b> (1 jeton = 1 eb, code secret demandé) ou encaisse tes jetons sur ton compte.</div>'+chipBar()
-   +'<div style="text-align:center;font-size:13px;margin-bottom:12px">💳 Compte CRED//NOIR : <b style="color:#00ff88">'+(bal==null?'…':fmt(bal)+' eb')+'</b></div>'
+   +'<div style="text-align:center;font-size:13px;margin-bottom:12px">💳 Compte CRED//NOIR : <b id="c-bal" style="color:#00ff88">'+(bal==null?'…':fmt(bal)+' eb')+'</b></div>'
    +'<div class="row">ACHETER :</div><div class="row" style="margin:6px 0 12px">'+[100,250,500,1000].map(function(v){return '<button class="b y" data-buy="'+v+'">'+v+'</button>';}).join('')+'</div>'
    +'<div class="row" style="margin-bottom:6px"><button class="b g" id="cashout">💰 TOUT ENCAISSER ('+fmt(chips)+' jetons)</button></div>'
    +'<div class="res" id="g-res"></div><div id="pinbox"></div>');
   document.querySelectorAll('[data-buy]').forEach(function(b){b.onclick=function(){buy(+b.dataset.buy);};});
-  document.getElementById('cashout').onclick=function(){if(!chips){res('Tu n\'as aucun jeton.','l');return;}if(!BANK){res('Banque injoignable.','l');return;}var n=chips;bankOp(n,'Casino : encaissement de '+n+' jetons');setChips(0);res('✔ '+fmt(n)+' eb crédités sur ton compte.','w');beep(880,.15,'triangle');setTimeout(renderCaisse,1200);};
+  document.getElementById('cashout').onclick=function(){if(!chips){res('Tu n\'as aucun jeton.','l');return;}if(!BANK){res('Banque injoignable.','l');return;}var n=chips;bankOp(n,'Casino : encaissement de '+n+' jetons');setChips(0);res('✔ '+fmt(n)+' eb crédités sur ton compte.','w');beep(880,.15,'triangle');};
 }
 function buy(n){
   if(!BANK)return res('Banque CRED//NOIR injoignable, réessaie.','l');
   if((BANK.money[role]||0)<n)return res('Solde insuffisant sur ton compte.','l');
   if(!BANK.pins||!BANK.pins[role])return res('🔐 Choisis d\'abord ton code secret dans l\'appli Banque CRED//NOIR.','l');
-  PIN.v='';PIN.cb=function(){bankOp(-n,'Casino : achat de '+n+' jetons');setChips(chips+n);res('✔ '+fmt(n)+' jetons achetés.','w');beep(880,.15,'triangle');setTimeout(renderCaisse,1200);};
+  PIN.v='';PIN.cb=function(){if((BANK.money[role]||0)<n)return res('Solde insuffisant sur ton compte.','l');bankOp(-n,'Casino : achat de '+n+' jetons');setChips(chips+n);res('✔ '+fmt(n)+' jetons achetés.','w');beep(880,.15,'triangle');};
   document.getElementById('pinbox').innerHTML='<div style="text-align:center;margin-top:8px">Code secret pour payer <b style="color:#ffd400">'+n+' eb</b><div id="pdots" style="font-size:26px;letter-spacing:10px;margin-top:4px">○○○○</div></div><div class="pin">'+[1,2,3,4,5,6,7,8,9,'✕',0,'⌫'].map(function(k){return '<button data-k="'+k+'">'+k+'</button>';}).join('')+'</div>';
   document.querySelectorAll('.pin button').forEach(function(b){b.onclick=function(){pinKey(b.dataset.k);};});
 }
