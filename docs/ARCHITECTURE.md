@@ -33,7 +33,7 @@
 | `spectre_carte_v3_` | Carte / navigation |
 | `spectre_phone_`, `spectre_pmsg_`, `spectre_cmsg_v1_` | Téléphones et messagerie joueur-à-joueur |
 | `spectre_noir_v1_` | Réseau noir (terminal de piratage) |
-| `spectre_casino_v1_<code>/…` | Casino : `/chips/<rôle>` (retenu), `/pos/<rôle>` (positions), `/live/<rôle>` (spectateur), `/ev` (annonces), `/net/<rôle>` (bilan, retenu), `/mj` (jeux fermés, retenu) |
+| `spectre_casino_v1_<code>/…` | Casino : `/chips/<rôle>` (retenu), `/pos/<rôle>` (positions), `/live/<rôle>` (spectateur), `/ev` (annonces), `/net/<rôle>` (bilan, retenu), `/mj` (jeux fermés, retenu), `/scene` (ambiance `police`/`noir`/`vip`, retenu, ignoré après 2 h) |
 | `spectre_blackjack_v1_` | Table de blackjack |
 | `spectre_bombe_v1_<code>` | Désamorçage (`/cfg`, `/st`) |
 | `spectre_kick_v1_<code>/<rôle>` | Ordre de déconnexion (retenu, valable 1 min) |
